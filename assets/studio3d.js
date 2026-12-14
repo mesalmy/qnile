@@ -54,10 +54,10 @@ function boot() {
   scene.fog = new THREE.FogExp2(0x04060b, 0.055);
 
   const camera = new THREE.PerspectiveCamera(46, 4 / 3, 0.1, 120);
-  camera.position.set(0, 3.2, 10.6);
+  camera.position.set(1.4, 4.5, 13.6);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 2.55, -4.6);
+  controls.target.set(-0.2, 2.05, -4.6);
   controls.enableDamping = true;
   controls.dampingFactor = 0.075;
   controls.enablePan = false;
@@ -83,6 +83,13 @@ function boot() {
     ctx.strokeStyle = 'rgba(20,24,30,0.55)';
     ctx.lineWidth = 1;
     for (let y = 0; y < 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(256, y + 0.5); ctx.stroke(); }
+    // staggered vertical joints, two courses offset, so it reads as coursed stone
+    for (let row = 0; row < 8; row++) {
+      const off = row % 2 ? 32 : 0;
+      for (let x = off; x < 256; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x + 0.5, row * 32); ctx.lineTo(x + 0.5, row * 32 + 32); ctx.stroke();
+      }
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(10, 6);
@@ -91,12 +98,12 @@ function boot() {
   }
   const stone = stoneTexture();
   const WALL_Z = -4.8;
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x2b313a, map: stone, roughness: 0.94, metalness: 0.02 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x39414c, map: stone, roughness: 0.92, metalness: 0.03 });
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 26), wallMat);
   wall.position.set(0, 8, WALL_Z);
   scene.add(wall);
 
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x171b21, map: stone, roughness: 0.6, metalness: 0.2 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x141920, map: stone, roughness: 0.34, metalness: 0.42 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, -4);
@@ -111,9 +118,22 @@ function boot() {
     scene.add(s);
   });
 
+  // architecture: a free-standing column and a projecting reveal, so grazing light has edges to read against
+  const columnMat = new THREE.MeshStandardMaterial({ color: 0x272d36, map: stone, roughness: 0.9, metalness: 0.04 });
+  const column = new THREE.Mesh(new THREE.BoxGeometry(1.05, 9, 1.05), columnMat);
+  column.position.set(-4.35, 4.5, -2.4);
+  scene.add(column);
+  const capital = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.22, 1.35), columnMat);
+  capital.position.set(-4.35, 8.9, -2.4);
+  scene.add(capital);
+
+  const reveal = new THREE.Mesh(new THREE.BoxGeometry(18, 0.42, 0.5), columnMat);
+  reveal.position.set(0, 4.9, WALL_Z + 0.25);
+  scene.add(reveal);
+
   // faint ambient so the room reads as a space, not a void
-  scene.add(new THREE.AmbientLight(0x1e2a38, 0.055));
-  const rim = new THREE.DirectionalLight(0x24405c, 0.16);
+  scene.add(new THREE.AmbientLight(0x2a3546, 0.14));
+  const rim = new THREE.DirectionalLight(0x35506e, 0.55);
   rim.position.set(-6, 9, 6);
   scene.add(rim);
 
@@ -123,7 +143,7 @@ function boot() {
   /* post: bloom so light reads as light */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.5, 0.95);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.62, 0.80);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -137,10 +157,10 @@ function boot() {
     // frame the room for the shape of the screen: taller viewports need to stand further back
     if (camera.aspect < 0.95) {
       camera.fov = 62;
-      camera.position.set(0, 3.0, 13.6);
+      camera.position.set(0.8, 4.0, 15.6);
     } else {
       camera.fov = 46;
-      camera.position.set(0, 3.2, 10.6);
+      camera.position.set(1.4, 4.5, 13.6);
     }
     camera.updateProjectionMatrix();
     controls.update();
@@ -173,15 +193,35 @@ function boot() {
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x0e1116, roughness: 0.6, metalness: 0.5 });
 
   function bodyGeometry(code, family) {
-    if (family === 'Projector') return new THREE.CylinderGeometry(0.085, 0.075, 0.34, 20);
-    if (family === 'Linear luminaire') return new THREE.BoxGeometry(0.95, 0.055, 0.055);
-    if (family === 'Wall washer') return new THREE.BoxGeometry(0.95, 0.09, 0.09);
-    if (family === 'Point light') return new THREE.SphereGeometry(0.075, 18, 14);
-    if (family === 'Mesh screen') return new THREE.BoxGeometry(0.34, 0.26, 0.02);
-    if (family === 'Pathway light') return new THREE.CylinderGeometry(0.09, 0.1, 0.07, 18);
-    if (family === 'Guardrail light') return new THREE.BoxGeometry(0.3, 0.06, 0.06);
-    if (family === 'Window light') return new THREE.BoxGeometry(0.26, 0.06, 0.05);
-    return new THREE.BoxGeometry(0.12, 0.12, 0.12);
+    if (family === 'Projector') return new THREE.CylinderGeometry(0.115, 0.10, 0.46, 24);
+    if (family === 'Linear luminaire') return new THREE.BoxGeometry(1.5, 0.07, 0.085);
+    if (family === 'Wall washer') return new THREE.BoxGeometry(1.5, 0.13, 0.13);
+    if (family === 'Point light') return new THREE.SphereGeometry(0.12, 20, 16);
+    if (family === 'Mesh screen') return new THREE.BoxGeometry(0.55, 0.42, 0.035);
+    if (family === 'Pathway light') return new THREE.CylinderGeometry(0.14, 0.16, 0.11, 20);
+    if (family === 'Guardrail light') return new THREE.BoxGeometry(0.48, 0.09, 0.09);
+    if (family === 'Window light') return new THREE.BoxGeometry(0.42, 0.09, 0.08);
+    return new THREE.BoxGeometry(0.16, 0.16, 0.16);
+  }
+
+  // bracket / mount so a fixture reads as hardware, not a floating shape
+  function bracketFor(family, y) {
+    const g = new THREE.Group();
+    if (family === 'Projector') {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), metal);
+      arm.position.set(0, -0.2, 0.02); g.add(arm);
+      const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 8, 24, Math.PI), metal);
+      yoke.rotation.y = Math.PI / 2; yoke.position.set(0, 0.02, 0); g.add(yoke);
+    } else if (family === 'Linear luminaire' || family === 'Wall washer' || family === 'Guardrail light' || family === 'Window light') {
+      [-0.55, 0.55].forEach((dx) => {
+        const stem = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.26, 0.035), metal);
+        stem.position.set(dx, -0.18, 0); g.add(stem);
+      });
+    } else {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.05, 20), metal);
+      base.position.y = -0.12; g.add(base);
+    }
+    return g;
   }
 
   function glowTexture() {
@@ -249,6 +289,13 @@ function boot() {
     const aperture = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10),
       new THREE.MeshBasicMaterial({ color: colour }));
     aperture.position.set(0, meta.family === 'Projector' ? 0.3 : 0.06, 0);
+    const lensRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.085, 0.022, 10, 26),
+      new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.45, metalness: 0.85 }));
+    lensRing.rotation.x = Math.PI / 2;
+    lensRing.position.copy(aperture.position);
+    lensRing.position.y += 0.02;
+    group.add(lensRing);
     group.add(aperture);
 
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -270,7 +317,7 @@ function boot() {
     const radius = Math.max(0.26, Math.min(Math.tan(angle / 2) * length, 1.5));
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
     const cones = [];
-    [[radius, 0.075]].forEach(([r, op]) => {
+    [[radius, 0.045]].forEach(([r, op]) => {
       const g = new THREE.ConeGeometry(r, length, 36, 1, true);
       g.translate(0, -length / 2, 0);              // apex at origin, opens downward
       const mat = new THREE.ShaderMaterial({
@@ -294,12 +341,12 @@ function boot() {
     // real light, only up to the cap, so the wall is genuinely lit and accumulates
     const realLights = fixtureGroup.children.filter((g) => g.userData.light).length;
     if (realLights < MAX_LIGHTS) {
-      const spot = new THREE.SpotLight(colour, 1, 0, Math.min(angle * 1.1, 1.35), 0.95, 1.05);
+      const spot = new THREE.SpotLight(colour, 1, 0, Math.min(angle * 1.15, 1.4), 1.0, 1.15);
       spot.position.copy(from);
       spot.target.position.copy(target);
       scene.add(spot.target);
       group.add(spot);
-      const intensity = Math.min(85, Math.max(14, meta.power * 0.85));
+      const intensity = Math.min(620, Math.max(90, meta.power * 7));
       spot.intensity = intensity;
       group.userData.light = spot;
       group.userData.baseIntensity = intensity;
