@@ -98,9 +98,12 @@ function boot() {
   }
   const stone = stoneTexture();
   const WALL_Z = -4.8;
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x39414c, map: stone, roughness: 0.92, metalness: 0.03 });
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 26), wallMat);
-  wall.position.set(0, 8, WALL_Z);
+  // photographic backdrop: a real dark plaster wall, so the light lands on texture instead of a procedural grid
+  const photo = new THREE.TextureLoader().load('assets/img/why-1400.webp');
+  photo.colorSpace = THREE.SRGBColorSpace;
+  const wallMat = new THREE.MeshBasicMaterial({ map: photo, color: 0x8f9aa8 });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), wallMat);
+  wall.position.set(0, 9, WALL_Z);
   scene.add(wall);
 
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x141920, map: stone, roughness: 0.34, metalness: 0.42 });
@@ -117,19 +120,6 @@ function boot() {
     s.rotation.y = x > 0 ? -Math.PI / 2 : Math.PI / 2;
     scene.add(s);
   });
-
-  // architecture: a free-standing column and a projecting reveal, so grazing light has edges to read against
-  const columnMat = new THREE.MeshStandardMaterial({ color: 0x272d36, map: stone, roughness: 0.9, metalness: 0.04 });
-  const column = new THREE.Mesh(new THREE.BoxGeometry(1.05, 9, 1.05), columnMat);
-  column.position.set(-4.35, 4.5, -2.4);
-  scene.add(column);
-  const capital = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.22, 1.35), columnMat);
-  capital.position.set(-4.35, 8.9, -2.4);
-  scene.add(capital);
-
-  const reveal = new THREE.Mesh(new THREE.BoxGeometry(18, 0.42, 0.5), columnMat);
-  reveal.position.set(0, 4.9, WALL_Z + 0.25);
-  scene.add(reveal);
 
   // faint ambient so the room reads as a space, not a void
   scene.add(new THREE.AmbientLight(0x2a3546, 0.14));
@@ -238,6 +228,35 @@ function boot() {
   }
   const glowMap = glowTexture();
 
+  // the real product photographs, with their white studio background keyed out
+  const cutoutCache = new Map();
+  function cutoutTexture(src) {
+    if (cutoutCache.has(src)) return cutoutCache.get(src);
+    const tex = new THREE.Texture();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    cutoutCache.set(src, tex);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height);
+      const px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const min = Math.min(px[i], px[i + 1], px[i + 2]);
+        if (min > 205) px[i + 3] = 0;
+        else if (min > 170) px[i + 3] = Math.round(255 * (205 - min) / 35);
+      }
+      ctx.putImageData(d, 0, 0);
+      tex.image = c;
+      tex.needsUpdate = true;
+    };
+    img.src = src;
+    return tex;
+  }
+
   const coneVertex = `
     varying vec2 vUv;
     varying vec3 vN;
@@ -276,11 +295,9 @@ function boot() {
     const y = 0.12;
     group.position.set(x, y, z);
 
-    const body = new THREE.Mesh(bodyGeometry(entry.code, meta.family), metal);
-    if (meta.family === 'Projector') {
-      body.rotation.x = -Math.PI * 0.28;
-      body.position.y = 0.16;
-    }
+    const bodyMat = new THREE.MeshBasicMaterial({ map: cutoutTexture(meta.img), transparent: true, depthWrite: false, opacity: 0.96 });
+    const body = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), bodyMat);
+    body.position.set(0, 0.35, 0.06);
     group.add(body);
 
     const colour = new THREE.Color(PALETTE[entry.colour].hex);
@@ -339,7 +356,18 @@ function boot() {
     const cone = cones[0];
 
     // real light, only up to the cap, so the wall is genuinely lit and accumulates
-    const realLights = fixtureGroup.children.filter((g) => g.userData.light).length;
+    // the pool the beam lands in, at the beam's own end point, additive so overlaps add like light
+    const pool = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowMap, color: colour, transparent: true, blending: THREE.AdditiveBlending,
+      depthWrite: false, opacity: 0.42
+    }));
+    const poolSize = 0.55 + Math.tan(angle / 2) * length * 1.5;
+    pool.scale.set(poolSize, poolSize * 0.92, 1);
+    pool.position.copy(target).add(new THREE.Vector3(0, 0, 0.06));
+    scene.add(pool);
+    group.userData.pool = pool;
+
+    const realLights = 99;
     if (realLights < MAX_LIGHTS) {
       const spot = new THREE.SpotLight(colour, 1, 0, Math.min(angle * 1.15, 1.4), 1.0, 1.15);
       spot.position.copy(from);
@@ -365,6 +393,7 @@ function boot() {
         if (spot.target) scene.remove(spot.target);
         spot.dispose && spot.dispose();
       }
+      if (g.userData.pool) { scene.remove(g.userData.pool); g.userData.pool.material.dispose(); }
       g.traverse((o) => {
         if (o.geometry) o.geometry.dispose();
         if (o.material) {
