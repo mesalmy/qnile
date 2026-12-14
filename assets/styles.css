@@ -396,3 +396,15 @@ table.range td.fam{color:var(--muted)}
   .fixture .chip{width:40px;height:40px}
   .fixture .tag{font-size:.46rem}
 }
+
+/* ---- scroll-driven world (home) ------------------------------------- */
+.world{position:relative;height:260vh;background:#04060a}
+.world-canvas{position:sticky;top:0;width:100%;height:100vh;display:block}
+.world-steps{position:absolute;inset:0;pointer-events:none}
+.world-step{position:sticky;top:0;height:100vh;display:flex;align-items:center;opacity:0}
+.world-copy{max-width:min(560px,86vw);pointer-events:auto}
+.world-copy .mono{font-family:var(--mono);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
+.world-copy h2{font-size:clamp(1.9rem,4.4vw,3.4rem);line-height:1.06;letter-spacing:-.02em}
+.world-copy p{margin-top:18px;color:var(--paper-dim);font-size:clamp(.95rem,1.6vw,1.1rem);line-height:1.7;max-width:46ch}
+@media (max-width:640px){.world{height:300vh}}
+@media (prefers-reduced-motion:reduce){.world{height:auto}.world-canvas{position:relative;height:70vh}.world-step{position:relative;opacity:1!important;transform:none!important;height:auto;padding:clamp(30px,8vw,60px) 0}}
