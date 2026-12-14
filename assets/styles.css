@@ -398,12 +398,12 @@ table.range td.fam{color:var(--muted)}
 }
 
 /* ---- scroll-driven world (home) ------------------------------------- */
-.world{position:relative;height:260vh;background:#04060a}
+.world{position:relative;height:260vh;background:#04060a;overflow-x:clip}
 .world-canvas{position:sticky;top:0;width:100%;height:100vh;display:block}
 .world-steps{position:absolute;inset:0;pointer-events:none}
 .world-step{position:sticky;top:0;height:100vh;display:flex;align-items:center;opacity:0}
 .world-copy{max-width:min(560px,86vw);pointer-events:auto;position:relative}
-.world-copy::before{content:"";position:absolute;inset:-40px -90px -40px -90px;z-index:-1;pointer-events:none;
+.world-copy::before{content:"";position:absolute;inset:-40px 0 -40px -90px;z-index:-1;pointer-events:none;
   background:radial-gradient(120% 90% at 8% 50%,rgba(4,6,10,.92) 0%,rgba(4,6,10,.72) 42%,rgba(4,6,10,0) 78%)}
 .world-copy .mono{font-family:var(--mono);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
 .world-copy h2{font-size:clamp(1.9rem,4.4vw,3.4rem);line-height:1.06;letter-spacing:-.02em}

@@ -55,35 +55,39 @@ function init(host) {
       vec2 uv = vUv * uCover + uOffset;
       vec3 base = texture2D(uPhoto, uv).rgb;
       float L = dot(base, vec3(0.299, 0.587, 0.114));
-      float win = smoothstep(0.13, 0.40, L);        // the glazing is brighter than the stone
+      float win = smoothstep(0.050, 0.200, L);   // glazing, lit or dim, against stone
 
       float p = clamp(uProgress, 0.0, 1.0);
-      float wA = 1.0 - smoothstep(0.26, 0.40, p);                       // a wave climbing
-      float wB = smoothstep(0.26, 0.40, p) * (1.0 - smoothstep(0.60, 0.74, p));  // a colour sweep
-      float wC = smoothstep(0.60, 0.74, p);                             // one settled scene
+      float wA = 1.0 - smoothstep(0.22, 0.34, p);                                // a wave climbing
+      float wB = smoothstep(0.22, 0.34, p) * (1.0 - smoothstep(0.58, 0.70, p));  // a colour sweep
+      float wC = smoothstep(0.58, 0.70, p);                                      // one settled scene
 
-      float bend = uMouse.x * 0.22 + uMouse.y * 0.06;
+      float bend = uMouse.x * 0.20 + uMouse.y * 0.06;
 
-      float front = mix(-0.25, 1.25, clamp(p / 0.42, 0.0, 1.0));
-      float band = exp(-pow((uv.y - front + bend * 0.5) * 6.0, 2.0));
-      float trail = exp(-pow((uv.y - front + 0.16) * 9.0, 2.0)) * 0.5;
+      float front = mix(-0.05, 1.20, clamp(p / 0.40, 0.0, 1.0)) + 0.05 * sin(uTime * 0.33);
+      float band = exp(-pow((uv.y - front + bend * 0.5) * 7.0, 2.0));
+      float trail = exp(-pow((uv.y - front + 0.11) * 7.5, 2.0)) * 0.35;
 
-      float sx = mix(-0.25, 1.25, clamp((p - 0.28) / 0.42, 0.0, 1.0));
-      float sweep = exp(-pow((uv.x - sx + bend) * 3.2, 2.0));
-      float ripple = 0.6 + 0.4 * sin((uv.y * 26.0) - uTime * 1.1);
+      float sx = mix(-0.20, 1.20, clamp((p - 0.24) / 0.40, 0.0, 1.0)) + 0.06 * sin(uTime * 0.27);
+      float sweep = exp(-pow((uv.x - sx + bend) * 3.0, 2.0));
+      float ripple = 0.55 + 0.45 * sin((uv.y * 24.0) - uTime * 1.1);
 
-      float shimmer = 0.82 + 0.18 * sin(uv.y * 34.0 + uTime * 1.4 + uMouse.x * 2.0);
+      float shimmer = 0.88 + 0.12 * sin(uv.y * 30.0 + uTime * 1.2 + uMouse.x * 2.0);
 
-      vec3 cA = vec3(0.60, 0.88, 1.00);
-      vec3 cB = mix(vec3(0.25, 0.72, 1.00), vec3(1.00, 0.58, 0.26), smoothstep(0.0, 1.0, uv.x));
-      vec3 cC = mix(vec3(0.78, 0.90, 1.00), vec3(1.00, 0.86, 0.68), smoothstep(0.2, 0.9, uv.y));
+      vec3 cA = vec3(0.62, 0.90, 1.00);
+      vec3 cB = mix(vec3(0.25, 0.72, 1.00), vec3(1.00, 0.56, 0.24), smoothstep(0.0, 1.0, uv.x));
+      vec3 cC = mix(vec3(0.80, 0.92, 1.00), vec3(1.00, 0.88, 0.72), smoothstep(0.15, 0.9, uv.y));
 
-      vec3 light = cA * (band + trail) * wA * 1.5
-                 + cB * sweep * ripple * wB * 1.7
-                 + cC * shimmer * wC * 1.25;
+      vec3 light = cA * 0.30                                 // a floor of window light, so the elevation is never dark
+                 + cA * (band * 1.35 + trail) * wA
+                 + cB * sweep * ripple * wB * 1.55
+                 + cC * shimmer * wC * 0.95;
 
-      vec3 col = base * 0.85 + light * win * 2.35;
-      col = max(col, base * 0.55);          // never let the frame go empty black
+      // the light lands on the whole elevation, far stronger in the glazing than on the stone,
+      // so the frame carries light from top to bottom instead of pooling in one band
+      float surface = 0.08 + 0.92 * win;
+      vec3 col = base * (0.92 + 0.40 * (1.0 - uv.y)) + light * (surface * 2.0 + 0.10);
+      col = max(col, base * 0.80);
       gl_FragColor = vec4(col, 1.0);
     }`;
 
