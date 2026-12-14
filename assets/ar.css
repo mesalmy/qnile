@@ -30,3 +30,15 @@ html[lang="ar"] .foot-bottom span[dir="ltr"]{direction:ltr;unicode-bidi:isolate;
 html[lang="ar"] .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"IBM Plex Mono",monospace;letter-spacing:.04em}
 
 /* language switch */
+
+/* right-to-left: everything that carries a side has to swap it */
+html[lang="ar"] .brand small{border-left:0;border-right:1px solid var(--line);padding-left:0;padding-right:11px}
+html[lang="ar"] .nav a::after{left:100%;right:0;transition:left .4s var(--ease)}
+html[lang="ar"] .nav a:hover::after,html[lang="ar"] .nav a[aria-current="page"]::after{left:0;right:0}
+html[lang="ar"] .space-card .tag{left:auto;right:12px}
+html[lang="ar"] .stage-badge{left:auto;right:12px}
+html[lang="ar"] .stage-hint{right:auto;left:12px}
+html[lang="ar"] .page-head .glow{right:auto;left:-10%}
+html[lang="ar"] .stage .fixture,html[lang="ar"] .beam{transform:translateX(-50%)}
+/* the icon sits in the pill the same way in both languages */
+html[lang="ar"] .pill.wa svg{width:14px;height:14px;flex:0 0 auto}
