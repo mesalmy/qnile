@@ -99,9 +99,9 @@ function boot() {
   const stone = stoneTexture();
   const WALL_Z = -4.8;
   // photographic backdrop: a real dark plaster wall, so the light lands on texture instead of a procedural grid
-  const photo = new THREE.TextureLoader().load('assets/img/why-1400.webp');
+  const photo = new THREE.TextureLoader().load('assets/img/studio-wall.jpg');
   photo.colorSpace = THREE.SRGBColorSpace;
-  const wallMat = new THREE.MeshBasicMaterial({ map: photo, color: 0x8f9aa8 });
+  const wallMat = new THREE.MeshBasicMaterial({ map: photo, color: 0xa8b2c0 });
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), wallMat);
   wall.position.set(0, 9, WALL_Z);
   scene.add(wall);
@@ -296,9 +296,17 @@ function boot() {
     group.position.set(x, y, z);
 
     const bodyMat = new THREE.MeshBasicMaterial({ map: cutoutTexture(meta.img), transparent: true, depthWrite: false, opacity: 0.96 });
-    const body = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), bodyMat);
-    body.position.set(0, 0.35, 0.06);
+    const body = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), bodyMat);
+    body.position.set(0, 0.45, 0.06);
     group.add(body);
+
+    // contact shadow: a soft dark ellipse under the fixture so it belongs on the floor
+    const shadow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowMap, color: 0x000000, transparent: true, opacity: 0.75, depthWrite: false
+    }));
+    shadow.scale.set(1.5, 0.42, 1);
+    shadow.position.set(0, -0.12, 0.02);
+    group.add(shadow);
 
     const colour = new THREE.Color(PALETTE[entry.colour].hex);
 
