@@ -1,0 +1,32 @@
+/* Arabic mirror: right-to-left, an Arabic face at a line height that suits it,
+   and Latin model codes kept Latin inside the Arabic text. */
+html[lang="ar"] body.ar{
+  font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  line-height:1.8;letter-spacing:0;
+}
+html[lang="ar"] h1,html[lang="ar"] h2,html[lang="ar"] h3,
+html[lang="ar"] .brand,html[lang="ar"] .drawer a,html[lang="ar"] .wordmark{
+  font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  letter-spacing:0;line-height:1.35;font-weight:500;
+}
+html[lang="ar"] h1{line-height:1.25}
+html[lang="ar"] h1 em{font-style:normal;color:var(--accent)}
+/* uppercase and wide tracking belong to the Latin face, not to Arabic script */
+html[lang="ar"] .mono,html[lang="ar"] .mono-sm,html[lang="ar"] .eyebrow,
+html[lang="ar"] .pill,html[lang="ar"] .tag,html[lang="ar"] .kicker,
+html[lang="ar"] .foot-col h5,html[lang="ar"] .foot-bottom{
+  letter-spacing:0;text-transform:none;
+}
+html[lang="ar"] .mono,html[lang="ar"] .mono-sm{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:.8rem;font-weight:400}
+html[lang="ar"] .eyebrow .idx{font-family:"IBM Plex Mono",monospace;letter-spacing:.06em}
+html[lang="ar"] .lead,html[lang="ar"] p{line-height:1.85}
+html[lang="ar"] .hero-inner,html[lang="ar"] .world-copy,html[lang="ar"] .split{text-align:right}
+html[lang="ar"] .kicker{flex-direction:row}
+html[lang="ar"] .hero-sub{max-width:52ch}
+html[lang="ar"] .chain .step::after{content:"←";right:auto;left:-11px}
+html[lang="ar"] .space-card .body,html[lang="ar"] .family-head{text-align:right}
+html[lang="ar"] .foot-bottom span[dir="ltr"]{direction:ltr;unicode-bidi:isolate;display:inline-block}
+/* model codes and numbers stay Latin and left-to-right inside Arabic text */
+html[lang="ar"] .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"IBM Plex Mono",monospace;letter-spacing:.04em}
+
+/* language switch */

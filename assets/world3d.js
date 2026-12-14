@@ -21,28 +21,31 @@ function init(host) {
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  const photo = new THREE.TextureLoader().load('assets/img/studio-facade.jpg');
+  // resolve texture URLs against this script, so the same module works at / and /ar/
+  const A = new URL('.', import.meta.url).href;
+  const T = f => A + 'img/' + f;
+  const photo = new THREE.TextureLoader().load(T('studio-facade.jpg'));
   photo.colorSpace = THREE.SRGBColorSpace;
   photo.minFilter = THREE.LinearFilter;
   photo.generateMipmaps = false;
 
-  const glassMap = new THREE.TextureLoader().load('assets/img/facade-glass.png');
+  const glassMap = new THREE.TextureLoader().load(T('facade-glass.png'));
   glassMap.colorSpace = THREE.NoColorSpace;
   glassMap.minFilter = THREE.LinearFilter;
   glassMap.generateMipmaps = false;
-  const innerMap = new THREE.TextureLoader().load('assets/img/facade-inner.png');
+  const innerMap = new THREE.TextureLoader().load(T('facade-inner.png'));
   innerMap.colorSpace = THREE.NoColorSpace;
   innerMap.minFilter = THREE.LinearFilter;
   innerMap.generateMipmaps = false;
-  const weightMap = new THREE.TextureLoader().load('assets/img/facade-weight.png');
+  const weightMap = new THREE.TextureLoader().load(T('facade-weight.png'));
   weightMap.colorSpace = THREE.NoColorSpace;
   weightMap.minFilter = THREE.LinearFilter;
   weightMap.generateMipmaps = false;
-  const depthMap = new THREE.TextureLoader().load('assets/img/facade-depth.png');
+  const depthMap = new THREE.TextureLoader().load(T('facade-depth.png'));
   depthMap.colorSpace = THREE.NoColorSpace;
   depthMap.minFilter = THREE.LinearFilter;
   depthMap.generateMipmaps = false;
-  const spillMap = new THREE.TextureLoader().load('assets/img/facade-spill.png');
+  const spillMap = new THREE.TextureLoader().load(T('facade-spill.png'));
   spillMap.colorSpace = THREE.NoColorSpace;
   spillMap.minFilter = THREE.LinearFilter;
   spillMap.generateMipmaps = false;

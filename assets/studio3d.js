@@ -6,6 +6,17 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+const STUDIO_ROOT = document.querySelector('[data-studio]');
+const IS_AR = !!(STUDIO_ROOT && STUDIO_ROOT.getAttribute('data-lang') === 'ar');
+const L = (en, ar) => (IS_AR ? ar : en);
+const FAMILY_AR = { 'Linear luminaire': 'وحدة إضاءة خطية', 'Wall washer': 'غاسل جداري', 'Point light': 'إضاءة نقطية',
+  'Mesh screen': 'شاشة شبكية', 'Wall lamp': 'وحدة حائطية', 'Pathway light': 'إضاءة ممرات',
+  'Guardrail light': 'إضاءة درابزين', 'Window light': 'إضاءة نوافذ', 'Projector light': 'كاشف ضوئي', 'Projector': 'كاشف ضوئي' };
+const COLOUR_AR = { warm: 'أبيض دافئ', neutral: 'أبيض محايد', cool: 'أبيض بارد', cyan: 'سماوي',
+  blue: 'أزرق', violet: 'بنفسجي', magenta: 'أرجواني', amber: 'كهرماني' };
+const famLabel = (f) => (IS_AR ? (FAMILY_AR[f] || f) : f);
+const colLabel = (k) => (IS_AR ? (COLOUR_AR[k] || k) : ((PALETTE[k] || PALETTE.warm).label));
+
 const PALETTE = {
   warm: { hex: '#ffcf9b', label: 'Warm white' },
   neutral: { hex: '#fff3e4', label: 'Neutral white' },
@@ -99,7 +110,10 @@ function boot() {
   const stone = stoneTexture();
   const WALL_Z = -4.8;
   // photographic backdrop: a real dark plaster wall, so the light lands on texture instead of a procedural grid
-  const photo = new THREE.TextureLoader().load('assets/img/studio-facade.jpg');
+  // resolve against this script so the module works at / and /ar/
+  const A = new URL('.', import.meta.url).href;
+  const T = f => A + 'img/' + f;
+  const photo = new THREE.TextureLoader().load(T('studio-facade.jpg'));
   photo.colorSpace = THREE.SRGBColorSpace;
   const wallMat = new THREE.MeshBasicMaterial({ map: photo, color: 0xd6dbe2 });
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.5, 13), wallMat);
@@ -455,23 +469,24 @@ function boot() {
 
   /* ---------------- basket + spec list ---------------- */
   function specText() {
-    const lines = ['QNile — project selection', new Date().toISOString().slice(0, 10), ''];
-    if (!items.length) lines.push('(no fixtures selected)');
+    const lines = [L('QNile — project selection', 'QNile — اختيار مشروع'), new Date().toISOString().slice(0, 10), ''];
+    if (!items.length) lines.push(L('(no fixtures selected)', '(لم تُختَر وحدات)'));
     items.forEach((it) => {
       const m = model(it.code);
       const col = PALETTE[it.colour] || PALETTE.warm;
-      lines.push(m.code + '  ×' + it.qty + '   ' + m.pn + '   ' + m.family + '   ' + m.spec + '   light: ' + col.label);
+      lines.push(m.code + '  ×' + it.qty + '   ' + m.pn + '   ' + famLabel(m.family) + '   ' + m.spec + '   ' + L('light: ', 'اللون: ') + colLabel(it.colour));
     });
     const total = items.reduce((s, i) => s + i.qty, 0);
-    lines.push('', 'Total fixtures: ' + total,
-      'Visual simulation only, not a photometric calculation. Specifications from the QNile product catalogue.');
+    lines.push('', L('Total fixtures: ', 'إجمالي الوحدات: ') + total,
+      L('Visual simulation only, not a photometric calculation. Specifications from the QNile product catalogue.',
+        'محاكاة بصرية فقط، وليست حسابًا ضوئيًا. المواصفات من كتالوج منتجات QNile.'));
     return lines.join('\n');
   }
 
   function renderBasket() {
     basket.innerHTML = '';
     if (!items.length) {
-      basket.innerHTML = '<div style="padding:18px 14px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Nothing on the board yet</div>';
+      basket.innerHTML = '<div style="padding:18px 14px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">' + L('Nothing on the board yet', 'لا شيء على اللوحة بعد') + '</div>';
     }
     items.forEach((it) => {
       const m = model(it.code);
@@ -481,8 +496,8 @@ function boot() {
       row.innerHTML =
         '<img src="' + m.img + '" alt=""><div><div class="n">' + m.code + '</div>' +
         '<div class="m"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + col.hex + ';margin-right:6px;vertical-align:middle"></span>' +
-        m.family + ' · ' + col.label + '</div></div>' +
-        '<div class="qty"><button data-dec aria-label="Remove one">−</button><span class="v">' + it.qty + '</span><button data-inc aria-label="Add one">+</button><button data-del aria-label="Remove" style="margin-left:4px">×</button></div>';
+        famLabel(m.family) + ' · ' + colLabel(it.colour) + '</div></div>' +
+        '<div class="qty"><button data-dec aria-label="أنقص واحدًا">−</button><span class="v">' + it.qty + '</span><button data-inc aria-label="أضف واحدًا">+</button><button data-del aria-label="احذف الوحدة" style="margin-left:4px">×</button></div>';
       row.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
         selected = it; renderAll();
@@ -506,7 +521,8 @@ function boot() {
     });
     const total = items.reduce((s, i) => s + i.qty, 0);
     counters.forEach((c) => {
-      c.textContent = items.length + ' model' + (items.length === 1 ? '' : 's') + ' · ' + total + ' fixture' + (total === 1 ? '' : 's');
+      c.textContent = IS_AR ? (items.length + ' موديل · ' + total + ' وحدة')
+        : (items.length + ' model' + (items.length === 1 ? '' : 's') + ' · ' + total + ' fixture' + (total === 1 ? '' : 's'));
     });
     specOut.value = specText();
   }
@@ -548,7 +564,7 @@ function boot() {
         items.push(entry); selected = entry;
       }
       renderAll();
-      toast(code + ' added');
+      toast(code + L(' added', ' أُضيفت'));
     });
   });
 
@@ -560,15 +576,15 @@ function boot() {
         selected.colour = activeColour;
         renderAll();
       }
-      toast('Colour: ' + (PALETTE[activeColour] || PALETTE.warm).label);
+      toast(L('Colour: ', 'اللون: ') + colLabel(activeColour));
     });
   });
 
   copyBtn && copyBtn.addEventListener('click', () => {
     const text = specText();
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => toast('Spec list copied'), () => toast('Copy failed'));
-    } else { specOut.select(); document.execCommand('copy'); toast('Spec list copied'); }
+      navigator.clipboard.writeText(text).then(() => toast(L('Spec list copied', 'تم نسخ القائمة')), () => toast(L('Copy failed', 'تعذّر النسخ')));
+    } else { specOut.select(); document.execCommand('copy'); toast(L('Spec list copied', 'تم نسخ القائمة')); }
   });
 
   dlBtn && dlBtn.addEventListener('click', () => {
@@ -577,21 +593,21 @@ function boot() {
     a.href = URL.createObjectURL(blob);
     a.download = 'qnile-selection.txt';
     document.body.appendChild(a); a.click(); a.remove();
-    toast('Selection downloaded');
+    toast(L('Selection downloaded', 'تم تنزيل القائمة'));
   });
 
   shareBtn && shareBtn.addEventListener('click', () => {
     const url = location.href;
     if (navigator.share) navigator.share({ title: 'QNile selection', url }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast('Copy failed'));
-    else toast('Copy the address bar to share');
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(L('Link copied', 'تم نسخ الرابط')), () => toast(L('Copy failed', 'تعذّر النسخ')));
+    else toast(L('Copy the address bar to share', 'انسخ رابط الصفحة للمشاركة'));
   });
 
   mailBtn && mailBtn.addEventListener('click', () => {
     location.href = 'mailto:mesalmy@qnile.com?subject=' + encodeURIComponent('QNile selection') + '&body=' + encodeURIComponent(specText());
   });
 
-  clearBtn && clearBtn.addEventListener('click', () => { items = []; selected = null; renderAll(); toast('Board cleared'); });
+  clearBtn && clearBtn.addEventListener('click', () => { items = []; selected = null; renderAll(); toast(L('Board cleared', 'تم مسح اللوحة')); });
 
   /* ---------------- toast ---------------- */
   let toastEl = document.querySelector('.toast');

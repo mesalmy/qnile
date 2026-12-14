@@ -425,3 +425,10 @@ table.range td.fam{color:var(--muted)}
   .world-copy::before{inset:-30vh -40vw;background:radial-gradient(closest-side,rgba(3,5,9,.96) 0%,rgba(3,5,9,.86) 34%,rgba(3,5,9,.44) 54%,rgba(3,5,9,0) 72%)}
 }
 @media (prefers-reduced-motion:reduce){.world{height:auto}.world-canvas{position:relative;height:70vh}.world-step{position:relative;opacity:1!important;transform:none!important;height:auto;padding:clamp(30px,8vw,60px) 0}}
+
+/* language switch: one compact control in the header, both directions */
+.lang{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.06em;line-height:1}
+.lang span,.lang a{display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;color:var(--muted);text-decoration:none}
+.lang span.on{background:var(--paper);color:#05060a}
+.lang a:hover{color:var(--accent)}
+@media (max-width:640px){ .lang span,.lang a{min-width:26px;height:26px;font-size:.62rem} }
