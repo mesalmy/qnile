@@ -86,6 +86,10 @@ em{font-style:italic;color:var(--paper)}
   border-bottom-color:var(--line-soft);
   padding-block:12px;
 }
+/* with the drawer open the links scroll beneath the header, so the header takes the
+   drawer's own ground: the wordmark stays on top of the panel instead of over a link */
+body.nav-open .site-head{background:#05060a;border-bottom-color:var(--line-soft);backdrop-filter:none;-webkit-backdrop-filter:none}
+body.nav-open .drawer{padding-top:calc(96px + env(safe-area-inset-top))}
 .brand{display:flex;align-items:center;gap:11px;font-family:var(--serif);font-size:1.32rem;letter-spacing:.02em}
 .brand .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
 .brand .mark{line-height:1}
@@ -117,10 +121,16 @@ em{font-style:italic;color:var(--paper)}
 .drawer{
   position:fixed;inset:0;z-index:79;background:rgba(5,6,10,.97);
   backdrop-filter:blur(10px);
-  display:flex;flex-direction:column;justify-content:center;gap:6px;
-  padding:88px var(--pad) 40px;
+  display:flex;flex-direction:column;justify-content:flex-start;gap:6px;
+  padding:calc(88px + env(safe-area-inset-top)) var(--pad) calc(34px + env(safe-area-inset-bottom));
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   opacity:0;pointer-events:none;transition:opacity .4s var(--ease);
 }
+/* the stack is taller than a phone viewport, so it starts at the top and scrolls.
+   The auto margins centre it only while it fits; in an overflowing column they
+   resolve to zero, which is what keeps the first links out from under the header. */
+.drawer > a:first-of-type{margin-top:auto}
+.drawer .drawer-foot{margin-top:18px;margin-bottom:auto}
 .drawer.open{opacity:1;pointer-events:auto}
 .drawer a{font-family:var(--serif);font-size:clamp(1.5rem,7vw,2.1rem);padding:9px 0;border-bottom:1px solid var(--line-soft);color:var(--paper)}
 .drawer .drawer-foot{margin-top:26px;display:flex;gap:10px;flex-wrap:wrap}
