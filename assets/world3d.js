@@ -26,9 +26,36 @@ function init(host) {
   photo.minFilter = THREE.LinearFilter;
   photo.generateMipmaps = false;
 
+  const glassMap = new THREE.TextureLoader().load('assets/img/facade-glass.png');
+  glassMap.colorSpace = THREE.NoColorSpace;
+  glassMap.minFilter = THREE.LinearFilter;
+  glassMap.generateMipmaps = false;
+  const innerMap = new THREE.TextureLoader().load('assets/img/facade-inner.png');
+  innerMap.colorSpace = THREE.NoColorSpace;
+  innerMap.minFilter = THREE.LinearFilter;
+  innerMap.generateMipmaps = false;
+  const weightMap = new THREE.TextureLoader().load('assets/img/facade-weight.png');
+  weightMap.colorSpace = THREE.NoColorSpace;
+  weightMap.minFilter = THREE.LinearFilter;
+  weightMap.generateMipmaps = false;
+  const depthMap = new THREE.TextureLoader().load('assets/img/facade-depth.png');
+  depthMap.colorSpace = THREE.NoColorSpace;
+  depthMap.minFilter = THREE.LinearFilter;
+  depthMap.generateMipmaps = false;
+  const spillMap = new THREE.TextureLoader().load('assets/img/facade-spill.png');
+  spillMap.colorSpace = THREE.NoColorSpace;
+  spillMap.minFilter = THREE.LinearFilter;
+  spillMap.generateMipmaps = false;
+
   const uniforms = {
     uPhoto: { value: photo },
+    uGlass: { value: glassMap },
+    uSpill: { value: spillMap },
+    uInner: { value: innerMap },
+    uDepth: { value: depthMap },
+    uWeight: { value: weightMap },
     uProgress: { value: 0 },
+    uNarrow: { value: 0 },
     uTime: { value: 0 },
     uMouse: { value: new THREE.Vector2(0, 0) },
     uCover: { value: new THREE.Vector2(1, 1) },
@@ -44,7 +71,13 @@ function init(host) {
 
   const fragmentShader = `
     uniform sampler2D uPhoto;
+    uniform sampler2D uGlass;
+    uniform sampler2D uSpill;
+    uniform sampler2D uInner;
+    uniform sampler2D uDepth;
+    uniform sampler2D uWeight;
     uniform float uProgress;
+    uniform float uNarrow;
     uniform float uTime;
     uniform vec2 uMouse;
     uniform vec2 uCover;
@@ -53,43 +86,64 @@ function init(host) {
 
     void main(){
       vec2 uv = vUv * uCover + uOffset;
-      vec3 base = texture2D(uPhoto, uv).rgb;
-      float L = dot(base, vec3(0.299, 0.587, 0.114));
-      float win = smoothstep(0.050, 0.200, L);   // the glazing, against the stone
-
       float p = clamp(uProgress, 0.0, 1.0);
-      float wA = 1.0 - smoothstep(0.22, 0.34, p);                                // a wave climbing
-      float wB = smoothstep(0.22, 0.34, p) * (1.0 - smoothstep(0.58, 0.70, p));  // a colour sweep
-      float wC = smoothstep(0.58, 0.70, p);                                      // one settled scene
 
-      float bend = uMouse.x * 0.20 + uMouse.y * 0.06;
+      // a slow push down the elevation, so scrolling travels along the building
+      // on a phone the cover fit already crops to about one and a half bays, so the push
+      // is reversed there: the frame opens up instead of closing in, which keeps the
+      // mullion between two openings in view rather than one pane filling the screen
+      float zoom = mix(1.0 + 0.22 * p, 1.0 - 0.06 * p, uNarrow);
+      vec2 tuv = (uv - 0.5) / zoom + 0.5 + vec2(0.0, -0.06 * p);
 
+      vec3 base = texture2D(uPhoto, tuv).rgb;
+      float L = dot(base, vec3(0.299, 0.587, 0.114));
+
+      // the panes come from a mask cut off this same photograph (assets/img/facade-glass.png),
+      // sampled in the same coordinates as the photo, so they can never drift out of register
+      float glass = smoothstep(0.35, 0.65, texture2D(uGlass, tuv).r);
+      float spill = texture2D(uSpill, tuv).r;
+      // how far inside a pane this point is: light falls away toward the frame, so the
+      // pane is lit from its own fitting instead of being filled like a flat panel
+      float inner = texture2D(uInner, tuv).r;
+      // the room behind the glass: light lands on what is actually inside the window
+      // (ceilings, reveals, floors) and stays off the dark frames
+      float depth = texture2D(uDepth, tuv).r;
+      // not every pane carries the same intensity: a designed installation has one or two
+      // panes doing the work and the rest sitting back
+      float paneW = texture2D(uWeight, tuv).r;
+
+      float wA = 1.0 - smoothstep(0.22, 0.34, p);
+      float wB = smoothstep(0.22, 0.34, p) * (1.0 - smoothstep(0.58, 0.70, p));
+      float wC = smoothstep(0.58, 0.70, p);
+
+      float bend = uMouse.x * 0.16 + uMouse.y * 0.05;
       float front = mix(-0.05, 1.20, clamp(p / 0.40, 0.0, 1.0)) + 0.05 * sin(uTime * 0.33);
-      float band = exp(-pow((uv.y - front + bend * 0.5) * 7.0, 2.0));
-      float trail = exp(-pow((uv.y - front + 0.11) * 7.5, 2.0)) * 0.35;
+      float band = exp(-pow((tuv.y - front + bend * 0.5) * 15.0, 2.0));
+      float trail = exp(-pow((tuv.y - front + 0.075) * 11.0, 2.0)) * 0.16;
 
       float sx = mix(-0.20, 1.20, clamp((p - 0.24) / 0.40, 0.0, 1.0)) + 0.06 * sin(uTime * 0.27);
-      float sweep = exp(-pow((uv.x - sx + bend) * 3.0, 2.0));
-      float ripple = 0.55 + 0.45 * sin((uv.y * 24.0) - uTime * 1.1);
+      float sweep = exp(-pow((tuv.x - sx + bend) * 5.5, 2.0));
+      float ripple = 0.65 + 0.35 * sin((tuv.y * 22.0) - uTime * 1.1);
+      float shimmer = 0.92 + 0.08 * sin(tuv.y * 26.0 + uTime * 1.2 + uMouse.x * 2.0);
 
-      float shimmer = 0.88 + 0.12 * sin(uv.y * 30.0 + uTime * 1.2 + uMouse.x * 2.0);
+      vec3 cA = vec3(0.44, 0.80, 1.00);
+      vec3 cB = mix(vec3(0.28, 0.74, 1.00), vec3(1.00, 0.60, 0.30), smoothstep(0.0, 1.0, tuv.x));
+      vec3 cC = mix(vec3(0.82, 0.93, 1.00), vec3(1.00, 0.90, 0.76), smoothstep(0.15, 0.9, tuv.y));
 
-      vec3 cA = vec3(0.62, 0.90, 1.00);
-      vec3 cB = mix(vec3(0.25, 0.72, 1.00), vec3(1.00, 0.56, 0.24), smoothstep(0.0, 1.0, uv.x));
-      vec3 cC = mix(vec3(0.80, 0.92, 1.00), vec3(1.00, 0.88, 0.72), smoothstep(0.15, 0.9, uv.y));
+      vec3 light = cA * 0.018
+                 + cA * (band * 0.95 + trail) * wA
+                 + cB * sweep * ripple * wB * 0.85
+                 + cC * shimmer * wC * 0.46;
 
-      vec3 light = cA * 0.42                                 // a floor of window light, so the elevation is never dark
-                 + cA * (band * 1.35 + trail) * wA
-                 + cB * sweep * ripple * wB * 1.55
-                 + cC * shimmer * wC * 0.95;
-
-      // inside the glazing, the photograph's interior detail is pulled out so the glass reads as
-      // clean lit glass rather than a smeared picture; the stone keeps the real texture
-      vec3 glassTone = vec3(0.038, 0.052, 0.064);
-      vec3 surfaceCol = mix(base * (0.90 + 0.25 * (1.0 - uv.y)), glassTone, win * 0.85);
-      float surface = 0.08 + 0.92 * win;
-      vec3 col = surfaceCol + light * (surface * 2.7 + 0.08);
-      col = max(col, base * 0.80);
+      // the stone keeps the photograph's own texture and stays dark; the panes take the light,
+      // and a little of it falls on the stone beside the glass so the wash does not stop at the pane edge
+      // nothing is drawn on top of the photograph. The window pixels are modulated in
+      // place: the photograph's own interior detail decides where the light lands, so
+      // the room and its reflections come through and the mullions stay the photo's own.
+      float paneLight = glass * inner * depth * (0.35 + 0.95 * paneW);
+      vec3 col = base * (0.97 + 0.05 * (1.0 - tuv.y));
+      col += base * light * paneLight * 1.9;
+      col += base * light * spill * 0.55;
       gl_FragColor = vec4(col, 1.0);
     }`;
 
@@ -110,9 +164,15 @@ function init(host) {
     const w = host.clientWidth || window.innerWidth;
     const h = host.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
+    uniforms.uNarrow.value = w < 700 ? 1 : 0;
     const imgAspect = 1.5;                 // the photograph is 1800 x 1200
     const view = w / h;
-    if (view > imgAspect) {                // wider than the photo: crop top and bottom
+    if (w < 700) {
+      // a phone is tall and narrow: sample the part of the photograph that holds three
+      // openings and the stone between them, so the section never becomes one window
+      uniforms.uCover.value.set(0.26, 0.80);
+      uniforms.uOffset.value.set(0.34, 0.10);
+    } else if (view > imgAspect) {         // wider than the photo: crop top and bottom
       uniforms.uCover.value.set(1, imgAspect / view);
       uniforms.uOffset.value.set(0, (1 - imgAspect / view) / 2);
     } else {                               // taller: crop the sides
@@ -144,7 +204,7 @@ function init(host) {
     steps.forEach((s, i) => {
       const span = 1 / steps.length;
       const d = Math.abs(current - (i + 0.5) * span) / span;
-      const o = Math.max(0, Math.min(1, 1 - (d - 0.20) * 3.1));
+      const o = Math.max(0, Math.min(1, 1 - (d - 0.16) * 4.4));
       s.style.opacity = String(o);
       s.style.transform = `translateY(${(1 - o) * 16}px)`;
     });
