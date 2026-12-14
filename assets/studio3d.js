@@ -123,7 +123,7 @@ function boot() {
   /* post: bloom so light reads as light */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.55, 0.86);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.5, 0.95);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -218,7 +218,7 @@ function boot() {
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       float along = 1.0 - clamp(vUv.y, 0.0, 1.0);   // 0 at the aperture, 1 at the wall
-      float axial = pow(1.0 - along, 1.6) * smoothstep(0.0, 0.05, along);
+      float axial = pow(1.0 - along, 1.6) * smoothstep(0.0, 0.05, along) * (1.0 - smoothstep(0.78, 1.0, along));
       float facing = abs(dot(normalize(vN), normalize(vV)));
       float edge = smoothstep(0.02, 0.55, facing);
       float grain = mix(0.55, 1.15, hash(gl_FragCoord.xy * 0.65));
@@ -299,7 +299,7 @@ function boot() {
       spot.target.position.copy(target);
       scene.add(spot.target);
       group.add(spot);
-      const intensity = Math.min(700, Math.max(30, meta.power * 5.5));
+      const intensity = Math.min(85, Math.max(14, meta.power * 0.85));
       spot.intensity = intensity;
       group.userData.light = spot;
       group.userData.baseIntensity = intensity;
