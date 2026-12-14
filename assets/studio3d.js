@@ -54,10 +54,10 @@ function boot() {
   scene.fog = new THREE.FogExp2(0x04060b, 0.055);
 
   const camera = new THREE.PerspectiveCamera(46, 4 / 3, 0.1, 120);
-  camera.position.set(1.4, 4.5, 13.6);
+  camera.position.set(1.5, 1.55, 11.4);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(-0.2, 2.05, -4.6);
+  controls.target.set(-0.2, 3.3, -4.6);
   controls.enableDamping = true;
   controls.dampingFactor = 0.075;
   controls.enablePan = false;
@@ -99,11 +99,11 @@ function boot() {
   const stone = stoneTexture();
   const WALL_Z = -4.8;
   // photographic backdrop: a real dark plaster wall, so the light lands on texture instead of a procedural grid
-  const photo = new THREE.TextureLoader().load('assets/img/studio-wall.jpg');
+  const photo = new THREE.TextureLoader().load('assets/img/studio-facade.jpg');
   photo.colorSpace = THREE.SRGBColorSpace;
-  const wallMat = new THREE.MeshBasicMaterial({ map: photo, color: 0xa8b2c0 });
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), wallMat);
-  wall.position.set(0, 9, WALL_Z);
+  const wallMat = new THREE.MeshBasicMaterial({ map: photo, color: 0xd6dbe2 });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.5, 13), wallMat);
+  wall.position.set(0, 3.2, WALL_Z);
   scene.add(wall);
 
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x141920, map: stone, roughness: 0.34, metalness: 0.42 });
@@ -147,10 +147,10 @@ function boot() {
     // frame the room for the shape of the screen: taller viewports need to stand further back
     if (camera.aspect < 0.95) {
       camera.fov = 62;
-      camera.position.set(0.8, 4.0, 15.6);
+      camera.position.set(1.0, 2.15, 13.3);
     } else {
       camera.fov = 46;
-      camera.position.set(1.4, 4.5, 13.6);
+      camera.position.set(1.5, 1.55, 11.4);
     }
     camera.updateProjectionMatrix();
     controls.update();
@@ -339,10 +339,10 @@ function boot() {
 
     // volumetric cone, apex at the fixture: a tight core plus a wide spill, so the
     // beam has a soft edge instead of reading as a solid tube
-    const radius = Math.max(0.26, Math.min(Math.tan(angle / 2) * length, 1.5));
+    const radius = Math.max(0.16, Math.min(Math.tan(angle / 2) * length, 1.05));
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
     const cones = [];
-    [[radius, 0.045]].forEach(([r, op]) => {
+    [[radius, 0.058]].forEach(([r, op]) => {
       const g = new THREE.ConeGeometry(r, length, 36, 1, true);
       g.translate(0, -length / 2, 0);              // apex at origin, opens downward
       const mat = new THREE.ShaderMaterial({
@@ -367,10 +367,11 @@ function boot() {
     // the pool the beam lands in, at the beam's own end point, additive so overlaps add like light
     const pool = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowMap, color: colour, transparent: true, blending: THREE.AdditiveBlending,
-      depthWrite: false, opacity: 0.42
+      depthWrite: false, opacity: 0.55
     }));
-    const poolSize = 0.55 + Math.tan(angle / 2) * length * 1.5;
-    pool.scale.set(poolSize, poolSize * 0.92, 1);
+    const poolSize = 0.5 + Math.tan(angle / 2) * length * 1.35;
+    // grazing wash: taller than wide, the way light climbs a surface
+    pool.scale.set(poolSize * 0.78, poolSize * 1.55, 1);
     pool.position.copy(target).add(new THREE.Vector3(0, 0, 0.06));
     scene.add(pool);
     group.userData.pool = pool;
