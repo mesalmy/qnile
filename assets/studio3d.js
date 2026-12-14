@@ -234,24 +234,13 @@ function boot() {
     if (cutoutCache.has(src)) return cutoutCache.get(src);
     const tex = new THREE.Texture();
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.userData.ready = [];
     cutoutCache.set(src, tex);
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = img.width; c.height = img.height;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      const d = ctx.getImageData(0, 0, c.width, c.height);
-      const px = d.data;
-      for (let i = 0; i < px.length; i += 4) {
-        const min = Math.min(px[i], px[i + 1], px[i + 2]);
-        if (min > 205) px[i + 3] = 0;
-        else if (min > 170) px[i + 3] = Math.round(255 * (205 - min) / 35);
-      }
-      ctx.putImageData(d, 0, 0);
-      tex.image = c;
+      tex.image = img;
       tex.needsUpdate = true;
+      tex.userData.ready.forEach((fn) => fn(img.width, img.height));
     };
     img.src = src;
     return tex;
@@ -298,6 +287,16 @@ function boot() {
     const bodyMat = new THREE.MeshBasicMaterial({ map: cutoutTexture(meta.img), transparent: true, depthWrite: false, opacity: 0.96 });
     const body = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), bodyMat);
     body.position.set(0, 0.45, 0.06);
+    const fit = (iw, ih) => {
+      if (!iw || !ih) return;
+      const ar = ih / iw;                    // height / width
+      let w = 1.9, hgt = 1.9 * ar;
+      if (ar > 0.72) { hgt = 1.38; w = 1.38 / ar; }   // tall models fit the height, not the width
+      body.scale.set(w / 1.9, hgt / 1.9, 1);
+      body.position.y = 0.05 + hgt / 2;
+    };
+    if (bodyMat.map.image && bodyMat.map.image.width) fit(bodyMat.map.image.width, bodyMat.map.image.height);
+    else bodyMat.map.userData.ready.push(fit);
     group.add(body);
 
     // contact shadow: a soft dark ellipse under the fixture so it belongs on the floor
