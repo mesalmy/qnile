@@ -42,3 +42,7 @@ html[lang="ar"] .page-head .glow{right:auto;left:-10%}
 html[lang="ar"] .stage .fixture,html[lang="ar"] .beam{transform:translateX(-50%)}
 /* the icon sits in the pill the same way in both languages */
 html[lang="ar"] .pill.wa svg{width:14px;height:14px;flex:0 0 auto}
+
+/* the elevation controls: a native range fills from the left edge in every browser, so in Arabic
+   the control itself is flipped and the filled track grows from the right with the thumb */
+[data-studio][data-lang="ar"] input[type=range]{direction:ltr;transform:scaleX(-1)}

@@ -77,60 +77,83 @@
     <div class="glow" aria-hidden="true"></div>
     <div class="crumb"><a href="index.html">QNile</a> — Project Studio</div>
     <h1>Lay the fixtures out, see the light, take the list away.</h1>
-    <p class="lead">Pick models from the range and they appear together on a dark board, each one casting its own beam in the colour you set. The list of codes and quantities updates as you go, and the link carries the board exactly as you left it.</p>
+    <p class="lead">Pick models from the range and they appear on a photographed QNile elevation, each one throwing its own beam in the colour you set, on the mounting you choose. The list of codes and quantities updates as you go, and the link carries the elevation exactly as you left it.</p>
   </div>
 </section>
 <section class="section" style="padding-top:clamp(28px,4vw,48px)">
   <div class="wrap">
     <div class="studio" data-studio>
       <div class="stage-wrap">
-        <div class="stage3d" data-stage3d>
+        <div class="stage3d stage-photo" data-stage3d>
           <canvas class="stage-canvas"></canvas>
-          <div class="stage-empty">Add a fixture from the range<br>to see it on the board</div>
+          <div class="stage-empty">Add a fixture from the range<br>to see it on the elevation</div>
           <span class="badge live stage-badge">Visual simulation</span>
-          <span class="stage-hint">Drag to orbit</span>
         </div>
         <div class="stage-caption">
           <span data-count>0 models · 0 fixtures</span>
+          <span data-config></span>
           <span>Not a photometric calculation</span>
         </div>
       </div>
 
-      <div style="display:grid;gap:clamp(12px,2vw,18px)">
+      <div class="studio-panels">
+        <div class="panel">
+          <div class="panel-head"><span class="t">Scene</span><span class="mono-sm">Tap to set the elevation</span></div>
+          <div class="scenes">
+            <button type="button" data-scene="lobby">Lobby wash</button>
+            <button type="button" data-scene="retail">Retail front</button>
+            <button type="button" data-scene="crown">Crown wash</button>
+          </div>
+          <div class="panel-head" style="border-top:1px solid var(--line-soft);border-bottom:0"><span class="t">Mounting</span><span class="mono-sm">Where it is fixed</span></div>
+          <div class="sim">
+            <label><span class="mono-sm">Mount</span>
+              <select data-mount>
+                <option value="ground">Ground uplight</option>
+                <option value="bracket">Wall bracket</option>
+                <option value="ceiling">Ceiling</option>
+              </select>
+            </label>
+            <label><span class="mono-sm">Height</span><input type="range" data-height min="0.05" max="0.95" step="0.01" value="0.10"></label>
+            <label><span class="mono-sm">Tilt</span><input type="range" data-tilt min="-40" max="40" step="1" value="6"></label>
+          </div>
+        </div>
+
         <div class="panel">
           <div class="panel-head"><span class="t">Add a fixture</span><span class="mono-sm">Tap to add</span></div>
-          <div class="picker"><button type="button" data-code="XH1.0" data-family="Linear luminaire" data-power="12" data-angle="120"
+          <div class="picker"><button type="button" data-key="XH1.0" data-code="XH1.0" data-family="Linear luminaire" data-power="12" data-angle="120"
     data-img="assets/products/cut/xh1.png" data-pn="VOM-XH1.0" data-spec="12W / 6W · 24VDC · DMX512 · IP65">
-    <img src="assets/products/cut/xh1.png" alt="XH1.0" loading="lazy"><span>XH1.0</span></button><button type="button" data-code="GY2.1" data-family="Linear luminaire" data-power="15" data-angle="40"
+    <img src="assets/products/cut/xh1.png" alt="XH1.0 Linear luminaire" loading="lazy"><span>XH1.0</span></button><button type="button" data-key="MN1.0" data-code="MN1.0" data-family="Linear luminaire" data-power="12" data-angle="45"
+    data-img="assets/products/cut/mn1.png" data-pn="VOM-MN1.0" data-spec="12W / 6W / 3W · 24VDC · DMX512 · IP65">
+    <img src="assets/products/cut/mn1.png" alt="MN1.0 Linear luminaire" loading="lazy"><span>MN1.0</span></button><button type="button" data-key="GY2.1-linear" data-code="GY2.1" data-family="Linear luminaire" data-power="15" data-angle="40"
     data-img="assets/products/cut/gy2l.png" data-pn="VOM-GY2.1" data-spec="15W / 7.5W / 4W · 24VDC · DMX512 · IP65">
-    <img src="assets/products/cut/gy2l.png" alt="GY2.1" loading="lazy"><span>GY2.1</span></button><button type="button" data-code="GY2.1" data-family="Wall washer" data-power="48" data-angle="45"
+    <img src="assets/products/cut/gy2l.png" alt="GY2.1 Linear luminaire" loading="lazy"><span>GY2.1<em>linear</em></span></button><button type="button" data-key="GY2.1-wall" data-code="GY2.1" data-family="Wall washer" data-power="48" data-angle="45"
     data-img="assets/products/cut/gy2w.png" data-pn="VOM-GY2.1" data-spec="12W – 96W · 24–48VDC / 220VAC · DMX512 · IP66">
-    <img src="assets/products/cut/gy2w.png" alt="GY2.1" loading="lazy"><span>GY2.1</span></button><button type="button" data-code="XG2.0" data-family="Point light" data-power="12" data-angle="90"
+    <img src="assets/products/cut/gy2w.png" alt="GY2.1 Wall washer" loading="lazy"><span>GY2.1<em>wall</em></span></button><button type="button" data-key="XG2.0" data-code="XG2.0" data-family="Point light" data-power="12" data-angle="90"
     data-img="assets/products/cut/xg2.png" data-pn="VOM-XG2.0" data-spec="12W · 24VDC · DMX512 · IP66">
-    <img src="assets/products/cut/xg2.png" alt="XG2.0" loading="lazy"><span>XG2.0</span></button><button type="button" data-code="Y40" data-family="Point light" data-power="2" data-angle="105"
+    <img src="assets/products/cut/xg2.png" alt="XG2.0 Point light" loading="lazy"><span>XG2.0</span></button><button type="button" data-key="Y40" data-code="Y40" data-family="Point light" data-power="2" data-angle="105"
     data-img="assets/products/cut/y40.png" data-pn="VOM-Y40" data-spec="2W · 24VDC · DMX512 · IP66">
-    <img src="assets/products/cut/y40.png" alt="Y40" loading="lazy"><span>Y40</span></button><button type="button" data-code="W20" data-family="Mesh screen" data-power="1" data-angle="105"
+    <img src="assets/products/cut/y40.png" alt="Y40 Point light" loading="lazy"><span>Y40</span></button><button type="button" data-key="W20" data-code="W20" data-family="Mesh screen" data-power="1" data-angle="105"
     data-img="assets/products/cut/w20.png" data-pn="VOM-W20" data-spec="0.26W per point · 7.5VDC · SPI · IP66">
-    <img src="assets/products/cut/w20.png" alt="W20" loading="lazy"><span>W20</span></button><button type="button" data-code="W30" data-family="Mesh screen" data-power="1" data-angle="105"
+    <img src="assets/products/cut/w20.png" alt="W20 Mesh screen" loading="lazy"><span>W20</span></button><button type="button" data-key="W30" data-code="W30" data-family="Mesh screen" data-power="1" data-angle="105"
     data-img="assets/products/cut/w30.png" data-pn="VOM-W30" data-spec="0.72W per point · 12VDC · DMX512 · IP66">
-    <img src="assets/products/cut/w30.png" alt="W30" loading="lazy"><span>W30</span></button><button type="button" data-code="TX1.0" data-family="Wall lamp" data-power="12" data-angle="15"
+    <img src="assets/products/cut/w30.png" alt="W30 Mesh screen" loading="lazy"><span>W30</span></button><button type="button" data-key="TX1.0" data-code="TX1.0" data-family="Wall lamp" data-power="12" data-angle="15"
     data-img="assets/products/cut/tx1.png" data-pn="VOM-TX1.0" data-spec="12W · 24VDC · DMX512 · IP66">
-    <img src="assets/products/cut/tx1.png" alt="TX1.0" loading="lazy"><span>TX1.0</span></button><button type="button" data-code="JGZ1.0" data-family="Pathway light" data-power="3" data-angle="15"
+    <img src="assets/products/cut/tx1.png" alt="TX1.0 Wall lamp" loading="lazy"><span>TX1.0</span></button><button type="button" data-key="JGZ1.0" data-code="JGZ1.0" data-family="Pathway light" data-power="3" data-angle="15"
     data-img="assets/products/cut/jgz1.png" data-pn="VOM-JGZ1.0" data-spec="3W · 24VDC / 220VAC · ON-OFF · IP66">
-    <img src="assets/products/cut/jgz1.png" alt="JGZ1.0" loading="lazy"><span>JGZ1.0</span></button><button type="button" data-code="BA1.0" data-family="Guardrail light" data-power="12" data-angle="15"
+    <img src="assets/products/cut/jgz1.png" alt="JGZ1.0 Pathway light" loading="lazy"><span>JGZ1.0</span></button><button type="button" data-key="BA1.0" data-code="BA1.0" data-family="Guardrail light" data-power="12" data-angle="15"
     data-img="assets/products/cut/ba1.png" data-pn="VOM-BA1.0" data-spec="12W · 24VDC · DMX512 · IP66">
-    <img src="assets/products/cut/ba1.png" alt="BA1.0" loading="lazy"><span>BA1.0</span></button><button type="button" data-code="NC3.0" data-family="Window light" data-power="20" data-angle="15"
+    <img src="assets/products/cut/ba1.png" alt="BA1.0 Guardrail light" loading="lazy"><span>BA1.0</span></button><button type="button" data-key="NC3.0" data-code="NC3.0" data-family="Window light" data-power="20" data-angle="15"
     data-img="assets/products/cut/nc3.png" data-pn="VOM-NC3.0" data-spec="20W · 24/48VDC / 220VAC · DMX512 · IP66">
-    <img src="assets/products/cut/nc3.png" alt="NC3.0" loading="lazy"><span>NC3.0</span></button><button type="button" data-code="TJ1.0" data-family="Projector" data-power="24" data-angle="8"
+    <img src="assets/products/cut/nc3.png" alt="NC3.0 Window light" loading="lazy"><span>NC3.0</span></button><button type="button" data-key="TJ1.0" data-code="TJ1.0" data-family="Projector" data-power="24" data-angle="8"
     data-img="assets/products/cut/tj1.png" data-pn="VOM-TJ1.0" data-spec="24W / 36W · 24/48VDC / 220VAC · DMX512 · IP66">
-    <img src="assets/products/cut/tj1.png" alt="TJ1.0" loading="lazy"><span>TJ1.0</span></button><button type="button" data-code="TJ2.0" data-family="Projector" data-power="48" data-angle="8"
+    <img src="assets/products/cut/tj1.png" alt="TJ1.0 Projector" loading="lazy"><span>TJ1.0</span></button><button type="button" data-key="TJ2.0" data-code="TJ2.0" data-family="Projector" data-power="48" data-angle="8"
     data-img="assets/products/cut/tj2.png" data-pn="VOM-TJ2.0" data-spec="48W / 72W · 24/48VDC / 220VAC · DMX512 · IP66">
-    <img src="assets/products/cut/tj2.png" alt="TJ2.0" loading="lazy"><span>TJ2.0</span></button><button type="button" data-code="TJ3.0" data-family="Projector" data-power="72" data-angle="8"
+    <img src="assets/products/cut/tj2.png" alt="TJ2.0 Projector" loading="lazy"><span>TJ2.0</span></button><button type="button" data-key="TJ3.0" data-code="TJ3.0" data-family="Projector" data-power="72" data-angle="8"
     data-img="assets/products/cut/tj3.png" data-pn="VOM-TJ3.0" data-spec="72W / 144W · 24/48VDC / 220VAC · DMX512 · IP66">
-    <img src="assets/products/cut/tj3.png" alt="TJ3.0" loading="lazy"><span>TJ3.0</span></button><button type="button" data-code="TJ4.0" data-family="Projector" data-power="120" data-angle="8"
+    <img src="assets/products/cut/tj3.png" alt="TJ3.0 Projector" loading="lazy"><span>TJ3.0</span></button><button type="button" data-key="TJ4.0" data-code="TJ4.0" data-family="Projector" data-power="120" data-angle="8"
     data-img="assets/products/cut/tj4.png" data-pn="VOM-TJ4.0" data-spec="120W / 240W · 220VAC · DMX512 · IP66">
-    <img src="assets/products/cut/tj4.png" alt="TJ4.0" loading="lazy"><span>TJ4.0</span></button></div>
-          <div class="panel-head" style="border-top:1px solid var(--line-soft);border-bottom:0"><span class="t">Light colour</span><span class="mono-sm">Tap a fixture first</span></div>
+    <img src="assets/products/cut/tj4.png" alt="TJ4.0 Projector" loading="lazy"><span>TJ4.0</span></button></div>
+          <div class="panel-head" style="border-top:1px solid var(--line-soft);border-bottom:0"><span class="t">Light colour</span><span class="mono-sm" data-colour-hint>Tap a fixture first</span></div>
           <div class="swatches"><button class="sw" type="button" data-colour="warm" aria-pressed="true" aria-label="warm" style="background:#ffcf9b"></button><button class="sw" type="button" data-colour="neutral" aria-pressed="false" aria-label="neutral" style="background:#fff3e4"></button><button class="sw" type="button" data-colour="cool" aria-pressed="false" aria-label="cool" style="background:#e6f2ff"></button><button class="sw" type="button" data-colour="cyan" aria-pressed="false" aria-label="cyan" style="background:#3ce0d0"></button><button class="sw" type="button" data-colour="blue" aria-pressed="false" aria-label="blue" style="background:#3f7bff"></button><button class="sw" type="button" data-colour="violet" aria-pressed="false" aria-label="violet" style="background:#a86bff"></button><button class="sw" type="button" data-colour="magenta" aria-pressed="false" aria-label="magenta" style="background:#ff5f96"></button><button class="sw" type="button" data-colour="amber" aria-pressed="false" aria-label="amber" style="background:#ffa53c"></button></div>
         </div>
 
@@ -144,14 +167,15 @@
             <button class="btn" data-mail type="button">Email the list</button>
             <button class="btn" data-clear type="button">Clear</button>
           </div>
-          <textarea data-spec readonly aria-label="Specification list" style="width:100%;min-height:130px;background:#0a0c12;border:0;border-top:1px solid var(--line-soft);color:var(--paper-dim);font-family:var(--mono);font-size:.66rem;line-height:1.7;padding:12px 14px;resize:vertical"></textarea>
+          <div class="panel-head" style="border-top:1px solid var(--line-soft);border-bottom:0"><span class="t">List</span><span class="mono-sm">Updates as you add</span></div>
+          <div class="spec-out" data-spec-out aria-label="Specification list"></div>
         </div>
       </div>
     </div>
 
     <div class="grid g3" style="margin-top:clamp(28px,4vw,48px)">
-      <div class="note" data-reveal><strong style="color:var(--paper);font-weight:500">What the board shows</strong><br>Each selected model as a sample, and the pool of light it throws: the width follows the model beam angle, the strength follows its power, and the colour is the one you set.</div>
-      <div class="note" data-reveal><strong style="color:var(--paper);font-weight:500">What it does not show</strong><br>It is a visual simulation, not a lighting design calculation. It does not model a specific room, distance, surface reflectance or measured output, and it is not a photometric file.</div>
+      <div class="note" data-reveal><strong style="color:var(--paper);font-weight:500">What the board shows</strong><br>Each selected model standing on the elevation, and the light it throws on the building: the width follows the model beam angle, the colour is the one you set, and the mounting sets where it stands.</div>
+      <div class="note" data-reveal><strong style="color:var(--paper);font-weight:500">What it does not show</strong><br>It is a visual simulation on one photographed building, not a lighting design calculation. It does not measure your own facade, its surfaces or its distances, it does not use measured output, and it is not a photometric file.</div>
       <div class="note" data-reveal><strong style="color:var(--paper);font-weight:500">Taking it away</strong><br>Copy the list, download it as a text file, or email it to QNile with one tap. The link in the address bar reopens the same board on a phone or on a client screen.</div>
     </div>
 

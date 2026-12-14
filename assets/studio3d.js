@@ -1,10 +1,10 @@
-/* QNile Project Studio — 3D board (three.js, no build step) */
+/* QNile Project Studio — the photographed elevation (three.js, no build step).
+   The building is a real photograph of a lit facade. The light is computed per fixture and
+   written into the photograph's own pixels: the glass keeps its texture and the room behind it,
+   the stone keeps its grain, and the light stops at the mullions.
+   Visual simulation only, not a photometric calculation. */
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildPhoto, MAX_FIXTURES } from './studio-photo.js';
 
 const STUDIO_ROOT = document.querySelector('[data-studio]');
 const IS_AR = !!(STUDIO_ROOT && STUDIO_ROOT.getAttribute('data-lang') === 'ar');
@@ -14,8 +14,6 @@ const FAMILY_AR = { 'Linear luminaire': 'وحدة إضاءة خطية', 'Wall wa
   'Guardrail light': 'إضاءة درابزين', 'Window light': 'إضاءة نوافذ', 'Projector light': 'كاشف ضوئي', 'Projector': 'كاشف ضوئي' };
 const COLOUR_AR = { warm: 'أبيض دافئ', neutral: 'أبيض محايد', cool: 'أبيض بارد', cyan: 'سماوي',
   blue: 'أزرق', violet: 'بنفسجي', magenta: 'أرجواني', amber: 'كهرماني' };
-const famLabel = (f) => (IS_AR ? (FAMILY_AR[f] || f) : f);
-const colLabel = (k) => (IS_AR ? (COLOUR_AR[k] || k) : ((PALETTE[k] || PALETTE.warm).label));
 
 const PALETTE = {
   warm: { hex: '#ffcf9b', label: 'Warm white' },
@@ -27,8 +25,10 @@ const PALETTE = {
   magenta: { hex: '#ff5f96', label: 'Magenta' },
   amber: { hex: '#ffa53c', label: 'Amber' }
 };
+const famLabel = (f) => (IS_AR ? (FAMILY_AR[f] || f) : f);
+const colLabel = (k) => (IS_AR ? (COLOUR_AR[k] || k) : ((PALETTE[k] || PALETTE.warm).label));
 
-const root = document.querySelector('[data-studio]');
+const root = STUDIO_ROOT;
 if (root) boot();
 
 function boot() {
@@ -38,136 +38,93 @@ function boot() {
   const picker = root.querySelector('.picker');
   const basket = root.querySelector('.basket');
   const counters = root.querySelectorAll('[data-count]');
-  const specOut = root.querySelector('[data-spec]');
+  const specOut = root.querySelector('[data-spec-out]');
+  const configOut = root.querySelector('[data-config]');
+  const colourHint = root.querySelector('[data-colour-hint]');
   const shareBtn = root.querySelector('[data-share]');
   const copyBtn = root.querySelector('[data-copy]');
   const dlBtn = root.querySelector('[data-download]');
   const mailBtn = root.querySelector('[data-mail]');
   const clearBtn = root.querySelector('[data-clear]');
   const swatches = root.querySelectorAll('.sw');
+  const sceneBtns = root.querySelectorAll('[data-scene]');
+  const mountSel = root.querySelector('[data-mount]');
+  const heightEl = root.querySelector('[data-height]');
+  const tiltEl = root.querySelector('[data-tilt]');
 
   const isMobile = window.matchMedia('(max-width: 760px)').matches;
-  const MAX_LIGHTS = 8;
 
   let items = [];      // { code, qty, colour }
   let selected = null;
   let activeColour = 'warm';
+  let reveal = 1;
 
-  /* ---------------- three.js scene ---------------- */
+  const MOUNT = { ground: L('Ground uplight', 'إضاءة أرضية للأعلى'),
+    bracket: L('Wall bracket', 'كمرة على الحائط'),
+    ceiling: L('Ceiling', 'من السقف') };
+
+  /* ---------------- the photograph ---------------- */
+  const W = 16, H = 9;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x04060b);
-  scene.fog = new THREE.FogExp2(0x04060b, 0.055);
+  scene.background = new THREE.Color(0x04060a);
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 100);
 
-  const camera = new THREE.PerspectiveCamera(46, 4 / 3, 0.1, 120);
-  camera.position.set(1.5, 1.55, 11.4);
-
-  const controls = new OrbitControls(camera, canvas);
-  controls.target.set(-0.2, 3.3, -4.6);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.075;
-  controls.enablePan = false;
-  controls.minDistance = 4.5;
-  controls.maxDistance = 15;
-  controls.minPolarAngle = Math.PI * 0.28;
-  controls.maxPolarAngle = Math.PI * 0.53;
-  controls.minAzimuthAngle = -Math.PI * 0.42;
-  controls.maxAzimuthAngle = Math.PI * 0.42;
-  controls.rotateSpeed = 0.55;
-
-  /* room */
-  function stoneTexture() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    const ctx = c.getContext('2d');
-    const img = ctx.createImageData(256, 256);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const n = 138 + Math.random() * 34;
-      img.data[i] = n; img.data[i + 1] = n * 1.01; img.data[i + 2] = n * 1.06; img.data[i + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    ctx.strokeStyle = 'rgba(20,24,30,0.55)';
-    ctx.lineWidth = 1;
-    for (let y = 0; y < 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(256, y + 0.5); ctx.stroke(); }
-    // staggered vertical joints, two courses offset, so it reads as coursed stone
-    for (let row = 0; row < 8; row++) {
-      const off = row % 2 ? 32 : 0;
-      for (let x = off; x < 256; x += 64) {
-        ctx.beginPath(); ctx.moveTo(x + 0.5, row * 32); ctx.lineTo(x + 0.5, row * 32 + 32); ctx.stroke();
-      }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(10, 6);
-    tex.anisotropy = 4;
-    return tex;
-  }
-  const stone = stoneTexture();
-  const WALL_Z = -4.8;
-  // photographic backdrop: a real dark plaster wall, so the light lands on texture instead of a procedural grid
   // resolve against this script so the module works at / and /ar/
   const A = new URL('.', import.meta.url).href;
-  const T = f => A + 'img/' + f;
-  const photo = new THREE.TextureLoader().load(T('studio-facade.jpg'));
-  photo.colorSpace = THREE.SRGBColorSpace;
-  const wallMat = new THREE.MeshBasicMaterial({ map: photo, color: 0xd6dbe2 });
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.5, 13), wallMat);
-  wall.position.set(0, 3.2, WALL_Z);
-  scene.add(wall);
+  const T = (f) => A + 'img/' + f;
+  const photoTex = new THREE.TextureLoader().load(T('facade-studio.jpg'));
+  photoTex.colorSpace = THREE.SRGBColorSpace;
+  const maskTex = new THREE.TextureLoader().load(T('facade-studio-mask.png'));
+  maskTex.colorSpace = THREE.NoColorSpace;
+  const photo = buildPhoto(photoTex, new THREE.Vector2(W, H), maskTex);
+  scene.add(photo.mesh);
 
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x141920, map: stone, roughness: 0.34, metalness: 0.42 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, -4);
-  scene.add(floor);
+  const hardware = new THREE.Group();
+  hardware.position.z = 0.02;
+  scene.add(hardware);
 
-  // side walls give the room depth without closing it in
-  const sideMat = new THREE.MeshStandardMaterial({ color: 0x090c11, roughness: 0.97, metalness: 0.02 });
-  [-9.5, 9.5].forEach((x) => {
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(30, 18), sideMat);
-    s.position.set(x, 9, -4);
-    s.rotation.y = x > 0 ? -Math.PI / 2 : Math.PI / 2;
-    scene.add(s);
-  });
+  // the building stands on the piers between the openings, the brackets and ceiling runs sit on
+  // the window centres: both sets were read off this photograph's own facade
+  const PIERS = [0.109, 0.241, 0.497, 0.600];
+  const WINDOW_CENTRES = [0.047, 0.183, 0.313, 0.436, 0.560, 0.684, 0.807, 0.930];
 
-  // faint ambient so the room reads as a space, not a void
-  scene.add(new THREE.AmbientLight(0x2a3546, 0.14));
-  const rim = new THREE.DirectionalLight(0x35506e, 0.55);
-  rim.position.set(-6, 9, 6);
-  scene.add(rim);
+  const toWorld = (uv) => new THREE.Vector2((uv.x - 0.5) * W, (uv.y - 0.5) * H);
 
-  const fixtureGroup = new THREE.Group();
-  scene.add(fixtureGroup);
+  function radial(stops) {
+    const s = document.createElement('canvas'); s.width = s.height = 128;
+    const g = s.getContext('2d');
+    const rg = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+    stops.forEach(([p, c]) => rg.addColorStop(p, c));
+    g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(s);
+  }
+  const SHADOW = radial([[0, 'rgba(0,0,0,0.72)'], [0.55, 'rgba(0,0,0,0.28)'], [1, 'rgba(0,0,0,0)']]);
+  const GLOW = radial([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,235,200,0.55)'], [1, 'rgba(255,220,170,0)']]);
 
-  /* post: bloom so light reads as light */
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.62, 0.80);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  const texCache = {};
+  function cutTexture(src) {
+    if (!texCache[src]) {
+      const t = new THREE.TextureLoader().load(src);
+      t.colorSpace = THREE.SRGBColorSpace;
+      texCache[src] = t;
+    }
+    return texCache[src];
+  }
 
   function resize() {
     const rect = stageEl.getBoundingClientRect();
-    const w = Math.max(320, Math.round(rect.width));
-    const h = Math.max(280, Math.round(rect.height));
+    const w = Math.max(280, Math.round(rect.width));
+    const h = Math.max(120, Math.round(rect.height));
     renderer.setSize(w, h, false);
-    composer.setSize(w, h);
     camera.aspect = w / h;
-    // frame the room for the shape of the screen: taller viewports need to stand further back
-    if (camera.aspect < 0.95) {
-      camera.fov = 62;
-      camera.position.set(1.0, 2.15, 13.3);
-    } else {
-      camera.fov = 46;
-      camera.position.set(1.5, 1.55, 11.4);
-    }
+    const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    camera.position.set(0, 0, (H / 2) / tanY + 0.4);
+    camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
-    controls.update();
   }
   new ResizeObserver(resize).observe(stageEl);
   resize();
@@ -176,14 +133,10 @@ function boot() {
   let running = true;
   function tick() {
     if (!running) return;
-    const t = clock.getElapsedTime();
-    controls.update();
-    // a slow breath on the light so the scene feels alive, not static
-    const breathe = 0.94 + Math.sin(t * 0.6) * 0.06;
-    fixtureGroup.children.forEach((g) => {
-      if (g.userData.light) g.userData.light.intensity = g.userData.baseIntensity * breathe;
-    });
-    composer.render();
+    // a slow breath on the light so the elevation feels alive, not static
+    const breath = 0.985 + Math.sin(clock.getElapsedTime() * 0.6) * 0.015;
+    photo.uniforms.uReveal.value = reveal * breath;
+    renderer.render(scene, camera);
     requestAnimationFrame(tick);
   }
   tick();
@@ -192,272 +145,101 @@ function boot() {
     else if (!running) { running = true; tick(); }
   });
 
-  /* ---------------- fixture geometry ---------------- */
-  const metal = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.42, metalness: 0.85 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0e1116, roughness: 0.6, metalness: 0.5 });
-
-  function bodyGeometry(code, family) {
-    if (family === 'Projector') return new THREE.CylinderGeometry(0.115, 0.10, 0.46, 24);
-    if (family === 'Linear luminaire') return new THREE.BoxGeometry(1.5, 0.07, 0.085);
-    if (family === 'Wall washer') return new THREE.BoxGeometry(1.5, 0.13, 0.13);
-    if (family === 'Point light') return new THREE.SphereGeometry(0.12, 20, 16);
-    if (family === 'Mesh screen') return new THREE.BoxGeometry(0.55, 0.42, 0.035);
-    if (family === 'Pathway light') return new THREE.CylinderGeometry(0.14, 0.16, 0.11, 20);
-    if (family === 'Guardrail light') return new THREE.BoxGeometry(0.48, 0.09, 0.09);
-    if (family === 'Window light') return new THREE.BoxGeometry(0.42, 0.09, 0.08);
-    return new THREE.BoxGeometry(0.16, 0.16, 0.16);
-  }
-
-  // bracket / mount so a fixture reads as hardware, not a floating shape
-  function bracketFor(family, y) {
-    const g = new THREE.Group();
-    if (family === 'Projector') {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), metal);
-      arm.position.set(0, -0.2, 0.02); g.add(arm);
-      const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 8, 24, Math.PI), metal);
-      yoke.rotation.y = Math.PI / 2; yoke.position.set(0, 0.02, 0); g.add(yoke);
-    } else if (family === 'Linear luminaire' || family === 'Wall washer' || family === 'Guardrail light' || family === 'Window light') {
-      [-0.55, 0.55].forEach((dx) => {
-        const stem = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.26, 0.035), metal);
-        stem.position.set(dx, -0.18, 0); g.add(stem);
-      });
-    } else {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.05, 20), metal);
-      base.position.y = -0.12; g.add(base);
-    }
-    return g;
-  }
-
-  function glowTexture() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.35, 'rgba(255,255,255,0.35)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(c);
-  }
-  const glowMap = glowTexture();
-
-  // the real product photographs, with their white studio background keyed out
-  const cutoutCache = new Map();
-  function cutoutTexture(src) {
-    if (cutoutCache.has(src)) return cutoutCache.get(src);
-    const tex = new THREE.Texture();
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.userData.ready = [];
-    cutoutCache.set(src, tex);
-    const img = new Image();
-    img.onload = () => {
-      tex.image = img;
-      tex.needsUpdate = true;
-      tex.userData.ready.forEach((fn) => fn(img.width, img.height));
-    };
-    img.src = src;
-    return tex;
-  }
-
-  const coneVertex = `
-    varying vec2 vUv;
-    varying vec3 vN;
-    varying vec3 vV;
-    varying vec3 vWorld;
-    void main(){
-      vUv = uv;
-      vec4 mv = modelViewMatrix * vec4(position, 1.0);
-      vV = -mv.xyz;
-      vN = normalize(normalMatrix * normal);
-      vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-      gl_Position = projectionMatrix * mv;
-    }`;
-  const coneFragment = `
-    uniform vec3 uColor;
-    uniform float uOpacity;
-    uniform sampler2D uPhoto;
-    varying vec2 vUv;
-    varying vec3 vN;
-    varying vec3 vV;
-    varying vec3 vWorld;
-    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){
-      float along = 1.0 - clamp(vUv.y, 0.0, 1.0);   // 0 at the aperture, 1 at the wall
-      float axial = pow(1.0 - along, 1.6) * smoothstep(0.0, 0.05, along) * (1.0 - smoothstep(0.78, 1.0, along));
-      float facing = abs(dot(normalize(vN), normalize(vV)));
-      float edge = smoothstep(0.02, 0.55, facing);
-      float grain = mix(0.55, 1.15, hash(gl_FragCoord.xy * 0.65));
-      float a = axial * edge * grain * uOpacity;
-
-      // screen-space break: near the wall the beam is modulated by what the photograph
-      // shows there, so it lights the glass and dies on the mullions instead of painting over them
-      vec2 wuv = vec2((vWorld.x + 9.75) / 19.5, (vWorld.y - 3.2 + 6.5) / 13.0);
-      float inside = step(0.0, wuv.x) * step(wuv.x, 1.0) * step(0.0, wuv.y) * step(wuv.y, 1.0);
-      float L = dot(texture2D(uPhoto, clamp(wuv, 0.002, 0.998)).rgb, vec3(0.299, 0.587, 0.114));
-      float nearWall = smoothstep(${WALL_Z} + 2.4, ${WALL_Z} + 0.25, vWorld.z);
-      float mod = mix(1.0, clamp(L * 2.7, 0.16, 1.9), nearWall * inside);
-      a *= mod;
-
-      gl_FragColor = vec4(uColor, a);
-    }`;
-
-  function buildFixture(entry, index, total) {
-    const meta = model(entry.code);
-    const group = new THREE.Group();
-
-    const spacing = Math.min(1.75, 8.6 / Math.max(total, 1));
-    const x = (index - (total - 1) / 2) * spacing;
-    const z = 1.9;
-    const y = 0.12;
-    group.position.set(x, y, z);
-
-    const bodyMat = new THREE.MeshBasicMaterial({ map: cutoutTexture(meta.img), transparent: true, depthWrite: false, opacity: 0.96 });
-    const body = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), bodyMat);
-    body.position.set(0, 0.45, 0.06);
-    const fit = (iw, ih) => {
-      if (!iw || !ih) return;
-      const ar = ih / iw;                    // height / width
-      let w = 1.9, hgt = 1.9 * ar;
-      if (ar > 0.72) { hgt = 1.38; w = 1.38 / ar; }   // tall models fit the height, not the width
-      body.scale.set(w / 1.9, hgt / 1.9, 1);
-      body.position.y = 0.05 + hgt / 2;
-    };
-    if (bodyMat.map.image && bodyMat.map.image.width) fit(bodyMat.map.image.width, bodyMat.map.image.height);
-    else bodyMat.map.userData.ready.push(fit);
-    group.add(body);
-
-    // contact shadow: a soft dark ellipse under the fixture so it belongs on the floor
-    const shadow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowMap, color: 0x000000, transparent: true, opacity: 0.75, depthWrite: false
-    }));
-    shadow.scale.set(1.5, 0.42, 1);
-    shadow.position.set(0, -0.12, 0.02);
-    group.add(shadow);
-
-    const colour = new THREE.Color(PALETTE[entry.colour].hex);
-
-    // aperture: the emissive point the bloom picks up
-    const aperture = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10),
-      new THREE.MeshBasicMaterial({ color: colour }));
-    aperture.position.set(0, meta.family === 'Projector' ? 0.3 : 0.06, 0);
-    const lensRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.085, 0.022, 10, 26),
-      new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.45, metalness: 0.85 }));
-    lensRing.rotation.x = Math.PI / 2;
-    lensRing.position.copy(aperture.position);
-    lensRing.position.y += 0.02;
-    group.add(lensRing);
-    group.add(aperture);
-
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowMap, color: colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.75
-    }));
-    halo.scale.set(0.55, 0.55, 1);
-    halo.position.copy(aperture.position);
-    group.add(halo);
-
-    // aim point on the wall, spread so several fixtures do not stack on one spot
-    const target = new THREE.Vector3(x * 0.94, 3.5, WALL_Z + 0.05);
-    const from = new THREE.Vector3(x, y + 0.08, z);
-    const dir = target.clone().sub(from);
-    const length = dir.length();
-    const angle = Math.min(THREE.MathUtils.degToRad(meta.angle), 1.15);
-
-    // volumetric cone, apex at the fixture: a tight core plus a wide spill, so the
-    // beam has a soft edge instead of reading as a solid tube
-    const radius = Math.max(0.16, Math.min(Math.tan(angle / 2) * length, 1.05));
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
-    const cones = [];
-    [[radius, 0.055], [radius * 1.9, 0.019]].forEach(([r, op]) => {
-      const g = new THREE.ConeGeometry(r, length, 36, 1, true);
-      g.translate(0, -length / 2, 0);              // apex at origin, opens downward
-      const mat = new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: colour }, uOpacity: { value: op }, uPhoto: { value: photo } },
-        vertexShader: coneVertex,
-        fragmentShader: coneFragment,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide
-      });
-      const c = new THREE.Mesh(g, mat);
-      c.position.copy(from);
-      c.quaternion.copy(q);
-      c.renderOrder = 2;
-      group.add(c);
-      cones.push(c);
+  /* ---------------- the elevation ---------------- */
+  function unitsFromItems() {
+    const out = [];
+    items.forEach((it) => {
+      const m = model(it.key || it.code);
+      if (!m) return;
+      for (let i = 0; i < it.qty; i++) out.push({ it, m });
     });
-    const cone = cones[0];
-
-    // real light, only up to the cap, so the wall is genuinely lit and accumulates
-    // the pool the beam lands in, at the beam's own end point, additive so overlaps add like light
-    const pool = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowMap, color: colour, transparent: true, blending: THREE.AdditiveBlending,
-      depthWrite: false, opacity: 0.55
-    }));
-    const poolSize = 0.5 + Math.tan(angle / 2) * length * 1.35;
-    // grazing wash: taller than wide, the way light climbs a surface
-    pool.scale.set(poolSize * 0.78, poolSize * 1.55, 1);
-    pool.position.copy(target).add(new THREE.Vector3(0, 0, 0.06));
-    scene.add(pool);
-    group.userData.pool = pool;
-
-    const realLights = 99;
-    if (realLights < MAX_LIGHTS) {
-      const spot = new THREE.SpotLight(colour, 1, 0, Math.min(angle * 1.15, 1.4), 1.0, 1.15);
-      spot.position.copy(from);
-      spot.target.position.copy(target);
-      scene.add(spot.target);
-      group.add(spot);
-      const intensity = Math.min(620, Math.max(90, meta.power * 7));
-      spot.intensity = intensity;
-      group.userData.light = spot;
-      group.userData.baseIntensity = intensity;
-      group.userData.spotTarget = spot.target;
-    }
-
-
-    group.userData.cone = cone;
-    return group;
-  }
-
-  function clearFixtures() {
-    fixtureGroup.children.slice().forEach((g) => {
-      const spot = g.userData.light;
-      if (spot) {
-        if (spot.target) scene.remove(spot.target);
-        spot.dispose && spot.dispose();
-      }
-      if (g.userData.pool) { scene.remove(g.userData.pool); g.userData.pool.material.dispose(); }
-      g.traverse((o) => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) {
-          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
-          else o.material.dispose();
-        }
-      });
-      fixtureGroup.remove(g);
-    });
+    return out;
   }
 
   function rebuildScene() {
-    clearFixtures();
-    const total = items.length;
-    items.forEach((entry, i) => {
-      const g = buildFixture(entry, i, total);
-      g.userData.code = entry.code;
-      fixtureGroup.add(g);
+    hardware.children.slice().forEach((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+      hardware.remove(o);
     });
-    emptyEl.style.display = total ? 'none' : 'grid';
+
+    const kind = (mountSel && mountSel.value) || 'ground';
+    const h = heightEl ? parseFloat(heightEl.value) : 0.1;
+    const tilt = THREE.MathUtils.degToRad(tiltEl ? parseFloat(tiltEl.value) : 6);
+    const units = unitsFromItems();
+    const spots = PIERS;
+    const light = [];
+
+    units.slice(0, MAX_FIXTURES).forEach((u, i) => {
+      const n = Math.min(units.length, MAX_FIXTURES);
+      let x = spots[Math.round(i * (spots.length - 1) / Math.max(n - 1, 1))];
+      if (n > spots.length) x += (i % 2 ? 0.006 : -0.006) * Math.floor(i / spots.length);
+
+      let uv, aim;
+      if (kind === 'ceiling') { uv = new THREE.Vector2(x, 0.928); aim = new THREE.Vector2(Math.sin(tilt), -1); }
+      else if (kind === 'bracket') { uv = new THREE.Vector2(x, 0.26 + h * 0.34); aim = new THREE.Vector2(Math.sin(tilt), 1); }
+      else { uv = new THREE.Vector2(x, 0.028); aim = new THREE.Vector2(Math.sin(tilt), 1); }
+      aim.normalize();
+
+      const half = THREE.MathUtils.degToRad(Math.max(4, Math.min(140, u.m.angle))) / 2;
+      const colour = new THREE.Color((PALETTE[u.it.colour] || PALETTE.warm).hex);
+      light.push({ uv, aim, colour, cos: new THREE.Vector2(Math.cos(half * 0.55), Math.cos(half * 1.25)) });
+
+      // the fitting itself, in the photograph's own light: dark anodised body, warm lens, and the
+      // lens is the brightest thing on it
+      const p = toWorld(uv);
+      const cut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: cutTexture(u.m.img), transparent: true, depthWrite: false, color: 0x3a322a }));
+      const img = cut.material.map.image;
+      const ar = img && img.width ? img.height / img.width : 0.45;
+      const hw = 0.62, hh = Math.max(0.10, hw * ar);
+      cut.scale.set(hw, hh, 1);
+      cut.position.set(p.x, p.y + hh * 0.5, 0);
+      hardware.add(cut);
+
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(hw * 0.62, Math.max(0.016, hh * 0.13)),
+        new THREE.MeshBasicMaterial({ color: 0xffe4bd, transparent: true, opacity: 0.85, depthWrite: false }));
+      line.position.set(p.x, p.y + hh * 0.30, 0.010);
+      hardware.add(line);
+
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.026, 16), new THREE.MeshBasicMaterial({ color: 0xfff3df }));
+      lens.position.set(p.x, p.y + hh * 0.34, 0.012);
+      hardware.add(lens);
+
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34),
+        new THREE.MeshBasicMaterial({ map: GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.20, color: colour }));
+      glow.position.set(p.x, p.y + hh * 0.34, 0.014);
+      hardware.add(glow);
+
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.38),
+        new THREE.MeshBasicMaterial({ map: SHADOW, transparent: true, depthWrite: false, opacity: 0.7 }));
+      sh.position.set(p.x, p.y + 0.02, 0.004);
+      hardware.add(sh);
+    });
+
+    photo.setFixtures(light);
+    if (emptyEl) emptyEl.style.display = units.length ? 'none' : 'grid';
+    renderConfig(kind, tilt, units);
+  }
+
+  function renderConfig(kind, tilt, units) {
+    if (!configOut) return;
+    const tiltDeg = Math.round(THREE.MathUtils.radToDeg(tilt));
+    const parts = [MOUNT[kind] || kind];
+    if (units.length) parts.push(L('tilt ', 'الميل ') + '<span dir="ltr">' + tiltDeg + '°</span>');
+    if (units.length > MAX_FIXTURES) {
+      parts.push(L('first ' + MAX_FIXTURES + ' units shown', 'تظهر أول ' + MAX_FIXTURES + ' وحدة'));
+    }
+    configOut.innerHTML = parts.join(' · ');
   }
 
   /* ---------------- range data from the picker ---------------- */
-  function model(code) {
-    const btn = picker.querySelector('[data-code="' + code + '"]');
+  function model(key) {
+    const btn = picker.querySelector('[data-key="' + key + '"]') || picker.querySelector('[data-code="' + key + '"]');
     if (!btn) return null;
     return {
-      code,
+      key: btn.getAttribute('data-key') || btn.getAttribute('data-code'),
+      code: btn.getAttribute('data-code'),
       family: btn.getAttribute('data-family'),
       power: parseFloat(btn.getAttribute('data-power')) || 1,
       angle: parseFloat(btn.getAttribute('data-angle')) || 45,
@@ -467,29 +249,59 @@ function boot() {
     };
   }
 
+  /* ---------------- scenes: a real model, its own beam, and where it is fixed ---------------- */
+  const SCENES = {
+    lobby: { mount: 'ground', height: 0.10, tilt: 6, key: 'GY2.1-linear', colour: 'warm', qty: 4 },
+    retail: { mount: 'bracket', height: 0.55, tilt: 12, key: 'XG2.0', colour: 'cool', qty: 4 },
+    crown: { mount: 'ceiling', height: 0.10, tilt: 14, key: 'XH1.0', colour: 'amber', qty: 4 }
+  };
+
+  function playTo(name) {
+    const s = SCENES[name];
+    if (!s || !model(s.key)) return;
+    if (mountSel) mountSel.value = s.mount;
+    if (heightEl) heightEl.value = s.height;
+    if (tiltEl) tiltEl.value = s.tilt;
+    activeColour = s.colour;
+    swatches.forEach((sw) => sw.setAttribute('aria-pressed', sw.getAttribute('data-colour') === s.colour ? 'true' : 'false'));
+    items = [{ key: s.key, qty: s.qty, colour: s.colour }];
+    selected = items[0];
+    sceneBtns.forEach((b) => b.classList.toggle('on', b.getAttribute('data-scene') === name));
+    // the light arrives rather than snapping on
+    reveal = 0.06;
+    renderAll();
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 900);
+      reveal = 0.06 + 0.94 * (k * k * (3 - 2 * k));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   /* ---------------- basket + spec list ---------------- */
   function specText() {
     const lines = [L('QNile — project selection', 'QNile — اختيار مشروع'), new Date().toISOString().slice(0, 10), ''];
     if (!items.length) lines.push(L('(no fixtures selected)', '(لم تُختَر وحدات)'));
     items.forEach((it) => {
-      const m = model(it.code);
+      const m = model(it.key || it.code);
       const col = PALETTE[it.colour] || PALETTE.warm;
       lines.push(m.code + '  ×' + it.qty + '   ' + m.pn + '   ' + famLabel(m.family) + '   ' + m.spec + '   ' + L('light: ', 'اللون: ') + colLabel(it.colour));
     });
     const total = items.reduce((s, i) => s + i.qty, 0);
     lines.push('', L('Total fixtures: ', 'إجمالي الوحدات: ') + total,
       L('Visual simulation only, not a photometric calculation. Specifications from the QNile product catalogue.',
-        'محاكاة بصرية فقط، وليست حسابًا ضوئيًا. المواصفات من كتالوج منتجات QNile.'));
+        'محاكاة بصرية فقط، وليست قياسات ضوئية. المواصفات من كتالوج منتجات QNile.'));
     return lines.join('\n');
   }
 
   function renderBasket() {
     basket.innerHTML = '';
     if (!items.length) {
-      basket.innerHTML = '<div style="padding:18px 14px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">' + L('Nothing on the board yet', 'لا شيء على اللوحة بعد') + '</div>';
+      basket.innerHTML = '<div style="padding:18px 14px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">' + L('Nothing on the elevation yet', 'لا شيء على الواجهة بعد') + '</div>';
     }
     items.forEach((it) => {
-      const m = model(it.code);
+      const m = model(it.key || it.code);
       const col = PALETTE[it.colour] || PALETTE.warm;
       const row = document.createElement('div');
       row.className = 'basket-row' + (selected === it ? ' is-sel' : '');
@@ -520,16 +332,25 @@ function boot() {
       basket.appendChild(row);
     });
     const total = items.reduce((s, i) => s + i.qty, 0);
+    const arCount = (n, one, two, few, many) =>
+      (n === 1 ? one : n === 2 ? two : (n >= 3 && n <= 10 ? n + ' ' + few : n + ' ' + many));
     counters.forEach((c) => {
-      c.textContent = IS_AR ? (items.length + ' موديل · ' + total + ' وحدة')
+      c.textContent = IS_AR
+        ? arCount(items.length, 'موديل واحد', 'موديلان', 'موديلات', 'موديل') + ' · ' +
+          arCount(total, 'وحدة واحدة', 'وحدتان', 'وحدات', 'وحدة')
         : (items.length + ' model' + (items.length === 1 ? '' : 's') + ' · ' + total + ' fixture' + (total === 1 ? '' : 's'));
     });
-    specOut.value = specText();
+    specOut.textContent = specText();
+    if (colourHint) {
+      colourHint.textContent = items.length
+        ? L('Sets the beam colour', 'يحدد لون الشعاع')
+        : L('Tap a fixture first', 'اختر وحدة من اللوحة أولًا');
+    }
   }
 
   function encodeState(list) {
     if (!list.length) return '';
-    const s = list.map((i) => i.code + ':' + i.qty + ':' + i.colour).join(',');
+    const s = list.map((i) => (i.key || i.code) + ':' + i.qty + ':' + i.colour).join(',');
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   function decodeState(h) {
@@ -537,8 +358,8 @@ function boot() {
       const s = atob(h.replace(/-/g, '+').replace(/_/g, '/'));
       return s.split(',').map((part) => {
         const p = part.split(':');
-        return { code: p[0], qty: Math.max(1, parseInt(p[1], 10) || 1), colour: p[2] || 'warm' };
-      }).filter((i) => !!model(i.code));
+        return { key: p[0], qty: Math.max(1, parseInt(p[1], 10) || 1), colour: p[2] || 'warm' };
+      }).filter((i) => !!model(i.key));
     } catch (e) { return []; }
   }
   function save() {
@@ -556,13 +377,16 @@ function boot() {
   /* ---------------- events ---------------- */
   picker.querySelectorAll('button[data-code]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-key') || btn.getAttribute('data-code');
       const code = btn.getAttribute('data-code');
-      const found = items.filter((i) => i.code === code)[0];
+      const found = items.filter((i) => (i.key || i.code) === key)[0];
       if (found) { found.qty += 1; selected = found; }
       else {
-        const entry = { code, qty: 1, colour: activeColour };
+        const entry = { key, qty: 1, colour: activeColour };
         items.push(entry); selected = entry;
       }
+      sceneBtns.forEach((b) => b.classList.remove('on'));
+      reveal = 1;
       renderAll();
       toast(code + L(' added', ' أُضيفت'));
     });
@@ -580,11 +404,25 @@ function boot() {
     });
   });
 
+  sceneBtns.forEach((b) => b.addEventListener('click', () => playTo(b.getAttribute('data-scene'))));
+  [mountSel, heightEl, tiltEl].forEach((el) => {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      sceneBtns.forEach((b) => b.classList.remove('on'));
+      rebuildScene();
+    });
+  });
+
   copyBtn && copyBtn.addEventListener('click', () => {
     const text = specText();
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => toast(L('Spec list copied', 'تم نسخ القائمة')), () => toast(L('Copy failed', 'تعذّر النسخ')));
-    } else { specOut.select(); document.execCommand('copy'); toast(L('Spec list copied', 'تم نسخ القائمة')); }
+    } else {
+      const tmp = document.createElement('textarea');
+      tmp.value = text; document.body.appendChild(tmp); tmp.select();
+      document.execCommand('copy'); tmp.remove();
+      toast(L('Spec list copied', 'تم نسخ القائمة'));
+    }
   });
 
   dlBtn && dlBtn.addEventListener('click', () => {
@@ -607,7 +445,12 @@ function boot() {
     location.href = 'mailto:mesalmy@qnile.com?subject=' + encodeURIComponent('QNile selection') + '&body=' + encodeURIComponent(specText());
   });
 
-  clearBtn && clearBtn.addEventListener('click', () => { items = []; selected = null; renderAll(); toast(L('Board cleared', 'تم مسح اللوحة')); });
+  clearBtn && clearBtn.addEventListener('click', () => {
+    items = []; selected = null;
+    sceneBtns.forEach((b) => b.classList.remove('on'));
+    renderAll();
+    toast(L('Elevation cleared', 'تم مسح الواجهة'));
+  });
 
   /* ---------------- toast ---------------- */
   let toastEl = document.querySelector('.toast');
@@ -630,8 +473,9 @@ function boot() {
   else {
     try {
       const saved = JSON.parse(localStorage.getItem('qnile.studio') || '[]');
-      if (Array.isArray(saved)) items = saved.filter((i) => !!model(i.code));
+      if (Array.isArray(saved)) items = saved.filter((i) => !!model(i.key || i.code));
     } catch (e) {}
   }
+  reveal = 1;
   renderAll();
 }

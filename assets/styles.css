@@ -344,12 +344,28 @@ table.range td.fam{color:var(--muted)}
 }
 
 /* ---------- studio ---------- */
-.studio{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:clamp(16px,2.4vw,28px);align-items:start}
+.studio{display:grid;grid-template-columns:1fr;gap:clamp(16px,2.4vw,28px);align-items:start}
+.studio-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:clamp(12px,2vw,18px);align-items:start;
+  grid-template-areas:"scene picker" "selection picker"}
+.studio-panels > .panel:nth-child(1){grid-area:scene}
+.studio-panels > .panel:nth-child(2){grid-area:picker}
+.studio-panels > .panel:nth-child(3){grid-area:selection}
+@media (max-width:1040px){.studio-panels{grid-template-columns:1fr;grid-template-areas:none}
+  .studio-panels > .panel:nth-child(n){grid-area:auto}}
 .stage-wrap{position:relative;border:1px solid var(--line);background:#04050a;overflow:hidden}
 .stage3d{position:relative;width:100%;aspect-ratio:4/3;min-height:380px;overflow:hidden;background:#04050a;border:1px solid var(--line)}
 .stage3d canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .stage3d::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(135% 115% at 50% 45%,transparent 58%,rgba(0,0,0,.22) 85%,rgba(0,0,0,.45) 100%)}
 .stage3d canvas:active{cursor:grabbing}
+.stage3d.stage-photo{aspect-ratio:16/9;min-height:0}
+.scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 14px}
+.scenes button{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;padding:9px 6px;border:1px solid var(--line);background:transparent;color:var(--paper-dim);cursor:pointer;border-radius:6px;line-height:1.5}
+.scenes button.on{background:var(--accent);color:#04120f;border-color:var(--accent)}
+.sim{display:grid;gap:12px;padding:12px 14px}
+.sim label{display:grid;gap:6px}
+.sim select{width:100%;background:#0a0c12;border:1px solid var(--line);color:var(--paper);font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;padding:9px 10px;border-radius:6px}
+.sim input[type=range]{width:100%}
+.picker button span em{display:block;font-style:normal;font-size:.48rem;letter-spacing:.1em;color:var(--muted);margin-top:3px;text-transform:uppercase}
 .stage-hint{position:absolute;bottom:10px;right:12px;font-family:var(--mono);font-size:.52rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(242,239,232,.45);pointer-events:none}
 .stage{position:relative;width:100%;aspect-ratio:4/3;min-height:380px;overflow:hidden;background:
   radial-gradient(80% 60% at 50% 0%,#0b1018 0%,#05060a 70%),
@@ -432,3 +448,9 @@ table.range td.fam{color:var(--muted)}
 .lang span.on{background:var(--paper);color:#05060a}
 .lang a:hover{color:var(--accent)}
 @media (max-width:640px){ .lang span,.lang a{min-width:26px;height:26px;font-size:.62rem} }
+
+/* the specification output: a fixed field, no resize handle, text kept inside the panel */
+.spec-out{display:block;width:100%;min-width:0;overflow:auto;white-space:pre-wrap;word-break:break-word;
+  min-height:150px;max-height:none;
+  background:#0a0c12;border-top:1px solid var(--line-soft);color:var(--paper-dim);
+  font-family:var(--mono);font-size:.66rem;line-height:1.7;padding:12px 14px}
