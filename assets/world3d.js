@@ -78,17 +78,17 @@ function init(host) {
       vec3 cB = mix(vec3(0.25, 0.72, 1.00), vec3(1.00, 0.56, 0.24), smoothstep(0.0, 1.0, uv.x));
       vec3 cC = mix(vec3(0.80, 0.92, 1.00), vec3(1.00, 0.88, 0.72), smoothstep(0.15, 0.9, uv.y));
 
-      vec3 light = cA * 0.30                                 // a floor of window light, so the elevation is never dark
+      vec3 light = cA * 0.42                                 // a floor of window light, so the elevation is never dark
                  + cA * (band * 1.35 + trail) * wA
                  + cB * sweep * ripple * wB * 1.55
                  + cC * shimmer * wC * 0.95;
 
       // inside the glazing, the photograph's interior detail is pulled out so the glass reads as
       // clean lit glass rather than a smeared picture; the stone keeps the real texture
-      vec3 glassTone = vec3(0.030, 0.042, 0.052);
+      vec3 glassTone = vec3(0.038, 0.052, 0.064);
       vec3 surfaceCol = mix(base * (0.90 + 0.25 * (1.0 - uv.y)), glassTone, win * 0.85);
       float surface = 0.08 + 0.92 * win;
-      vec3 col = surfaceCol + light * (surface * 1.95 + 0.06);
+      vec3 col = surfaceCol + light * (surface * 2.7 + 0.08);
       col = max(col, base * 0.80);
       gl_FragColor = vec4(col, 1.0);
     }`;
