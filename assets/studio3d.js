@@ -413,16 +413,24 @@ function boot() {
     });
   });
 
-  copyBtn && copyBtn.addEventListener('click', () => {
-    const text = specText();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => toast(L('Spec list copied', 'تم نسخ القائمة')), () => toast(L('Copy failed', 'تعذّر النسخ')));
-    } else {
+  function copyText(text, okMsg) {
+    const done = () => toast(okMsg);
+    const fallback = () => {
       const tmp = document.createElement('textarea');
-      tmp.value = text; document.body.appendChild(tmp); tmp.select();
-      document.execCommand('copy'); tmp.remove();
-      toast(L('Spec list copied', 'تم نسخ القائمة'));
-    }
+      tmp.value = text;
+      tmp.style.position = 'fixed'; tmp.style.top = '0'; tmp.style.left = '0'; tmp.style.opacity = '0';
+      document.body.appendChild(tmp); tmp.focus(); tmp.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      tmp.remove();
+      if (ok) done(); else toast(L('Copy the address bar to share', 'انسخ رابط الصفحة للمشاركة'));
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
+  copyBtn && copyBtn.addEventListener('click', () => {
+    copyText(specText(), L('Spec list copied', 'تم نسخ القائمة'));
   });
 
   dlBtn && dlBtn.addEventListener('click', () => {
@@ -435,10 +443,7 @@ function boot() {
   });
 
   shareBtn && shareBtn.addEventListener('click', () => {
-    const url = location.href;
-    if (navigator.share) navigator.share({ title: 'QNile selection', url }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(L('Link copied', 'تم نسخ الرابط')), () => toast(L('Copy failed', 'تعذّر النسخ')));
-    else toast(L('Copy the address bar to share', 'انسخ رابط الصفحة للمشاركة'));
+    copyText(location.href, L('Link copied', 'تم نسخ الرابط'));
   });
 
   mailBtn && mailBtn.addEventListener('click', () => {
