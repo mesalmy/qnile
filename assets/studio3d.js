@@ -250,19 +250,23 @@ function boot() {
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vV;
+    varying vec3 vWorld;
     void main(){
       vUv = uv;
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       vV = -mv.xyz;
       vN = normalize(normalMatrix * normal);
+      vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
       gl_Position = projectionMatrix * mv;
     }`;
   const coneFragment = `
     uniform vec3 uColor;
     uniform float uOpacity;
+    uniform sampler2D uPhoto;
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vV;
+    varying vec3 vWorld;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       float along = 1.0 - clamp(vUv.y, 0.0, 1.0);   // 0 at the aperture, 1 at the wall
@@ -271,6 +275,16 @@ function boot() {
       float edge = smoothstep(0.02, 0.55, facing);
       float grain = mix(0.55, 1.15, hash(gl_FragCoord.xy * 0.65));
       float a = axial * edge * grain * uOpacity;
+
+      // screen-space break: near the wall the beam is modulated by what the photograph
+      // shows there, so it lights the glass and dies on the mullions instead of painting over them
+      vec2 wuv = vec2((vWorld.x + 9.75) / 19.5, (vWorld.y - 3.2 + 6.5) / 13.0);
+      float inside = step(0.0, wuv.x) * step(wuv.x, 1.0) * step(0.0, wuv.y) * step(wuv.y, 1.0);
+      float L = dot(texture2D(uPhoto, clamp(wuv, 0.002, 0.998)).rgb, vec3(0.299, 0.587, 0.114));
+      float nearWall = smoothstep(${WALL_Z} + 2.4, ${WALL_Z} + 0.25, vWorld.z);
+      float mod = mix(1.0, clamp(L * 2.7, 0.16, 1.9), nearWall * inside);
+      a *= mod;
+
       gl_FragColor = vec4(uColor, a);
     }`;
 
@@ -341,11 +355,11 @@ function boot() {
     const radius = Math.max(0.16, Math.min(Math.tan(angle / 2) * length, 1.05));
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
     const cones = [];
-    [[radius, 0.058]].forEach(([r, op]) => {
+    [[radius, 0.055], [radius * 1.9, 0.019]].forEach(([r, op]) => {
       const g = new THREE.ConeGeometry(r, length, 36, 1, true);
       g.translate(0, -length / 2, 0);              // apex at origin, opens downward
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: colour }, uOpacity: { value: op } },
+        uniforms: { uColor: { value: colour }, uOpacity: { value: op }, uPhoto: { value: photo } },
         vertexShader: coneVertex,
         fragmentShader: coneFragment,
         transparent: true,
