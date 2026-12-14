@@ -55,7 +55,7 @@ function init(host) {
       vec2 uv = vUv * uCover + uOffset;
       vec3 base = texture2D(uPhoto, uv).rgb;
       float L = dot(base, vec3(0.299, 0.587, 0.114));
-      float win = smoothstep(0.050, 0.200, L);   // glazing, lit or dim, against stone
+      float win = smoothstep(0.050, 0.200, L);   // the glazing, against the stone
 
       float p = clamp(uProgress, 0.0, 1.0);
       float wA = 1.0 - smoothstep(0.22, 0.34, p);                                // a wave climbing
@@ -83,10 +83,12 @@ function init(host) {
                  + cB * sweep * ripple * wB * 1.55
                  + cC * shimmer * wC * 0.95;
 
-      // the light lands on the whole elevation, far stronger in the glazing than on the stone,
-      // so the frame carries light from top to bottom instead of pooling in one band
+      // inside the glazing, the photograph's interior detail is pulled out so the glass reads as
+      // clean lit glass rather than a smeared picture; the stone keeps the real texture
+      vec3 glassTone = vec3(0.030, 0.042, 0.052);
+      vec3 surfaceCol = mix(base * (0.90 + 0.25 * (1.0 - uv.y)), glassTone, win * 0.85);
       float surface = 0.08 + 0.92 * win;
-      vec3 col = base * (0.92 + 0.40 * (1.0 - uv.y)) + light * (surface * 2.0 + 0.10);
+      vec3 col = surfaceCol + light * (surface * 1.95 + 0.06);
       col = max(col, base * 0.80);
       gl_FragColor = vec4(col, 1.0);
     }`;
@@ -142,7 +144,7 @@ function init(host) {
     steps.forEach((s, i) => {
       const span = 1 / steps.length;
       const d = Math.abs(current - (i + 0.5) * span) / span;
-      const o = Math.max(0, Math.min(1, 1 - (d - 0.25) * 3.2));
+      const o = Math.max(0, Math.min(1, 1 - (d - 0.20) * 3.1));
       s.style.opacity = String(o);
       s.style.transform = `translateY(${(1 - o) * 16}px)`;
     });
